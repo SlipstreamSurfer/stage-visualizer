@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — The show tells a story
+## 0.62.0-test1 — The show tells a story
 
 - One chain decides what the light does: the music, the story of the night, one designer, the director. The eight
   layers that each chose on their own clock (programs, stacks, compositions, passages, gestures, the sequencer,
@@ -18,6 +18,9 @@
 - In a rekordbox mix the washes take the next track's colour first.
 - Heads move only in steps on the beat (ambient still flows). Chases keep a base level so the figure stays readable.
 - The director costs about 4 ms a frame instead of 7.
+- Carried over from 0.61.0-test4: every head moves in steps on the beat; the main stage has its own set (LED frames
+  round the centre screen, tubes in a V, a ring grid on the back wall); beam rain is removed; Settings > Show > Place
+  switches between the hangar and a closed room round the booth with its own rig, set and cameras.
 
 ## 0.61.0-test4 — Every move on the beat
 

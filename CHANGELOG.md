@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased — The show tells a story
+
+- One chain decides what the light does: the music, the story of the night, one designer, the director. The eight
+  layers that each chose on their own clock (programs, stacks, compositions, passages, gestures, the sequencer,
+  lightning, depth chases) are gone.
+- The story knows the chapter of the track, the eight-bar phrase counted from where the music really changed, how
+  much tension the music holds, and how much of the rig the night has earned. The first drop is not the biggest.
+- One cue at a time: a group leads, others support, with a figure, a rhythm on the beat and the track's colours.
+  A cue is stated, develops and varies over a few phrases, then another group takes over. Cues change only on a
+  phrase line or a new chapter.
+- Breaks step back to one soft figure in one colour; the build tightens it (narrower, higher, the pump from quarters to
+  sixteenths, whiter); the drop lands on the beat with the heads already in place.
+- A tease, the kick coming back for a bar or two in a long break, is not taken for the drop.
+- Transitions as on a lighting desk: leaving heads fade where they are, arriving heads are already in place, heads in
+  both cues travel between them, long moves happen in the dark.
+- In a rekordbox mix the washes take the next track's colour first.
+- Heads move only in steps on the beat (ambient still flows). Chases keep a base level so the figure stays readable.
+- The director costs about 4 ms a frame instead of 7.
+
 ## 0.61.0-test4 — Every move on the beat
 
 - Heads no longer turn, drift or circle on a clock of their own. Every head moves in steps on the beat: a step

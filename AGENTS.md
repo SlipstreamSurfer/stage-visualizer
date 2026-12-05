@@ -15,13 +15,14 @@ Built with Godot 4.7.2 (Forward+); it runs on Windows, macOS and Linux.
 
 ## Where things are
 
-For any choreography work, read `docs/choreography-blueprint.md` first, then `docs/pattern-design.md`.
+For any choreography work, read `docs/choreografie.md` first (music → story → designer → director), then
+`docs/choreography-blueprint.md` and `docs/pattern-design.md`. Only the designer chooses; add vocabulary, not layers.
 The blueprint applies to every model: preserve the base show, treat new effects as occasional episodes, inspect
 local debug feedback with its context, and publish only after explicit approval. Never commit personal ratings.
 
 | Part | Files |
 |---|---|
-| The show (the lighting designer) | `scripts/show.gd`, `scripts/show/` (director, looks, music, genres), `docs/choreografie.md` |
+| The show (the lighting designer) | `scripts/show.gd`, `scripts/show/` (music, story, designer, director, figures, looks, genres), `docs/choreografie.md` |
 | The rig and its shaders | `scripts/rig.gd`, `shaders/beam.gdshader`, `batten`, `lens` |
 | The hall, booth and crowd | `scripts/hall.gd`, `scripts/crowd.gd`, `shaders/booth`, `person`, `screen` |
 | Listening and rekordbox | `scripts/listen*.gd`, `scripts/rekordbox.gd` |

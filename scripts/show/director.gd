@@ -1,12 +1,9 @@
 class_name ShowDirector
 extends ShowMusic
-# The director of SV in the browser (stage-visualizer/src/director.js and signals.js), ported as it is: it turns what
-# the music does into what every fixture does. Moods per genre, a palette per track, programs and scenes held for a
-# phrase, the Hangar's head looks, truss formations and the stage row (looks.gd), washes that never flash with the
-# kick, bars on the kick, strobes and blinders only where they belong.
-# The rig here is Godot's: the hall trusses, the rear truss and the side towers are the heads over the crowd
-# (overhead); the towers behind the DJ, the delay towers and the stage roof's spots are the stage's heads; the beams
-# along the deck's front edge are the stage row; every wash is a wash and every batten a bar (and a strobe).
+# The director plays the rig. It reads the music (music.gd), keeps the story of the night (story.gd), lets the
+# designer choose one cue at a time (designer.gd) and plays that cue on every fixture: the heads, washes, bars, the
+# stage set, the trusses and the room. Between two cues it crossfades the way a lighting desk does.
+# Moods per genre give each kind of music its colours, its pace, its strobes and its drop.
 
 const L := preload("res://scripts/show/looks.gd")
 
@@ -25,7 +22,6 @@ const MOOD_OF := {
 
 # A mood is how a kind of music is lit: its colours, how fast things move, whether there are strobes, what a drop
 # does. Every mood starts from BASE and overrides what makes it different.
-const ENDING := 30.0
 const SETTLE := 3.0
 const LATE := 10.0
 const BASE := {
@@ -74,40 +70,12 @@ const MOODS := {
 	"brazilianfunk": {"family": "Open format", "palettes": [[0x20c050, 0xffe030, 0x2060ff, 0xff3aa0], [0xffffff, 0x20c050, 0xffe030, 0xffffff]], "decay": 9.0, "speed": 0.9},
 	"ambient": {"family": "Concert & ambient", "flow": true, "calm": true, "palettes": [[0x1840c0, 0x10a0a0], [0x6a30c0, 0x2050c0], [0x10a070, 0x1a4a90], [0xc06a30, 0x7a2a50]], "speed": 0.12, "breathe": 0.8, "level": 0.7, "haze": 1.4, "wash": 0.3, "sceneMin": 70.0, "paletteHold": 200.0},
 }
-
-const PROGRAMS := [
-	{"name": "Pillars", "tier": "calm", "w": {"overhead": 1.0, "stage": 0.1, "wash": 0.5, "bars": 0.5}},
-	{"name": "Sway", "tier": "calm", "w": {"overhead": 1.0, "stage": 0.15, "wash": 0.6, "bars": 0.35}},
-	{"name": "Fan", "tier": "mid", "w": {"overhead": 1.0, "stage": 0.25, "wash": 0.3, "bars": 0.4}, "twoTone": true},
-	{"name": "Cross", "tier": "mid", "w": {"overhead": 1.0, "stage": 0.2, "wash": 0.25, "bars": 0.5}},
-	{"name": "Carousel", "tier": "mid", "w": {"overhead": 1.0, "stage": 0.25, "wash": 0.2, "bars": 0.2}, "twoTone": true, "spin": true, "gobo": true},
-	{"name": "Scatter", "tier": "mid", "w": {"overhead": 0.5, "stage": 1.0, "wash": 0.3, "bars": 0.25}, "twoTone": true, "slow": true},
-	{"name": "Wave", "tier": "big", "w": {"overhead": 1.0, "stage": 0.6, "wash": 0.3, "bars": 0.5}},
-	{"name": "Chase", "tier": "big", "w": {"overhead": 1.0, "stage": 0.5, "wash": 0.2, "bars": 0.6}, "gate": true},
-	{"name": "Dome", "tier": "big", "w": {"overhead": 1.0, "stage": 0.8, "wash": 0.4, "bars": 0.3}, "twoTone": true, "spin": true, "gobo": true},
-	{"name": "Wall", "tier": "big", "w": {"overhead": 0.25, "stage": 1.0, "wash": 0.5, "bars": 0.6}},
-]
-const TIER := {"intro": "calm", "low": "calm", "groove": "mid", "peak": "big", "break": "mid"}
-const SECTION_LEVEL := {"intro": 0.55, "low": 0.65, "groove": 1.0, "peak": 1.0, "break": 1.0}
-const SECTION_NAME := {"intro": "intro", "low": "quiet part", "groove": "groove", "peak": "peak", "break": "break"}
-const ROLES := ["overhead", "stage", "wash", "bars"]
-const WASH_LEVEL := {"intro": 0.16, "low": 0.14, "groove": 0.24, "peak": 0.32}
-const BREAK_LOOK := {"overhead": 1.0, "stage": 0.4, "wash": 1.0, "bars": 1.0}
-const DROP_LOOK := {"overhead": 1.0, "stage": 0.8, "wash": 0.7, "bars": 0.65}
 const WARM := Color(1.0, 0.78, 0.56)
 
 # Techno (Raw / Deep / Hypnotic) plays three or four colours at a time that belong together, not two:
 # cold steel and red for the raw, blues and violets for the deep, ice and cyan for the hypnotic, a warm one now and then.
 const RAW_DEEP := "techno-raw-deep-hypnotic"
 
-# For Raw / Deep / Hypnotic a look is a position, and the way it moves, which heads are lit, how the colours are spread
-# and how the beam looks are drawn apart, as on a lighting desk (one stack each). Every third scene plays the look as
-# it was designed; the others combine it with a movement, a gate, a colour spread and a beam of their own.
-const STACK_MOVES := ["still", "sway", "breathe", "snake", "tiltWave", "panWave", "circle", "eight", "pendulum", "drift", "pulse", "stepRow"]
-const STACK_GATES := ["all", "chase", "across", "frontBack", "centre", "alternate", "trusses", "patterns", "outIn", "blocks", "diag", "pairsAlt"]
-const STACK_CALM_GATES := ["all", "across", "centre", "chase", "outIn"]   # a calm part never thins the rig out to a few heads
-const STACK_COLOURS := ["sides", "alternate", "trusses", "depth", "centreWhite", "mono", "bands", "wheel", "mirror", "rows"]
-const STACK_BEAMS := ["normal", "narrow", "wide", "gobo", "tight", "broad"]
 const RAW_DEEP_PALETTES := [
 	[0xdfe8ff, 0x3a6bff, 0x2040e0, 0xb01810],
 	[0xb01810, 0xffa030, 0xffffff, 0x5020a0],
@@ -136,7 +104,7 @@ var row_look := "curtain"
 var _moods := {}
 var _pools := {}
 var _pool: Array = []
-var _heads: Array = []       # every moving head the director plays (L.Head)
+var _heads: Array = []       # every moving head (L.Head)
 var _washes: Array = []
 var _listen: Listen
 var _rb: Rekordbox
@@ -159,81 +127,34 @@ var _grooved := false
 var _last_kick_t := -10.0
 var _new_track_flag := false
 var _flow := {}
-# the director's own state
-var _w := BREAK_LOOK.duplicate()
-var _program := 0
-var _scene := 0
-var _scene_at := 0.0
-var _beat := 0
+# the show's own state
+var story := ShowStory.new()
+var designer := ShowDesigner.new()
 var _palette := 0
 var _palette_at := 0.0
-var _two_tone := 0.0
 var _motion := 0.0
-var _spin := 0.0
-var _spin_vel := 0.0
 var _chase := 0.0
 var _strobe_clock := 0.0
-var _level := 1.0
 var _present := 1.0
-var _col := Color.WHITE
-var _col2 := Color.WHITE
 var _bar_level: Array = []
-var _bar_start := false
 var _wash_level := 0.15
-var _row_w := 0.5
-var _drop_at := -100.0
-var _pending := {}
+var _wash_colours: Array = []
 var _track_at := -1.0
 var _track_settle := SETTLE
 var _told := false
-var _head_look := "floor"
-var _head_set := {}
-var _head_turn := {"calm": 0, "mid": 3, "big": 5}
-var _head_palette := -1
-var _head_at := -100.0
-var _head_scene := 0
-var _head_fresh := false
-var _style_key := ""
-var _style_cache := {}
-# The light sequencer (sequencer.gd) for Raw / Deep / Hypnotic: blocks of 4, 8, 16 or 32 bars on the beat grid.
-var _blk_start := 0          # the bar the block began on
-var _blk_len := 8            # its length in bars
-var _blk_index := 0
-var _blk_section := ""
-var _seq_bar := -1
-var seq_text := ""
-var _multi_was := false
-var _head_recent: Array = []   # the head looks that played last (Raw / Deep / Hypnotic does not repeat them at once)
-var _truss_look := 0
-var _truss_at := 0.0
-var _truss_scene := 0
-var _truss_palette := 0
-var _truss_track := false
-var stack_name := ""   # the head look's movement, gate, colour spread and beam now
-var _stack_now: Array = []
-var _stack_scene := -1
-var _stack_palette := -1
-var _stack_look := ""
-var _stack_tier := ""
-var colours_in_use: Array = [Color.WHITE, Color.WHITE]   # the colours the heads are asked for now (two, or more for Raw / Deep / Hypnotic)
+var colours_in_use: Array = [Color.WHITE, Color.WHITE]   # the colours the cue burns now
 var flash := 0.0
 var blind := 0.0
 var visual_master := 0.0
 var _screen_focus := 0.0
-var phrasing := ShowPhrasing.new()
-var passage := ShowPassage.new()
-var _passage_seen := -1
 # The groove: what the parts of the track do, each with its own place in the rig (see _groove).
 var groove := {"clap": 0.0, "hats": 0.0, "body": 0.0, "bass": 0.0, "claps": 0, "hat_count": 0, "bodies": 0, "leads": 0}
 var _dot_flash := 0.0
 var _dot_seen := 0
 var _dot_pick := 0
 var _grid_step := -1
-var _frozen := {"m": 0.0, "spin": 0.0, "phase": 0.0}   # where the movement stood when the passage began (techno holds it)
-var gestures := ShowGestures.new()
-var _drop_count := 0
-# The DJ's own buttons (keys or a controller), on top of the automatic show, as `manual` in the browser's director:
-# blackout and strobe and blinder while held; looks counts presses of "next look".
+# The DJ's own buttons (keys or a controller), on top of the automatic show: blackout and strobe and blinder while
+# held; looks counts presses of "next look".
 var manual := {"blackout": false, "strobe": false, "blinder": false, "looks": 0}
 var _looks_seen := 0
 
@@ -293,125 +214,6 @@ func _palette_pool(key: String) -> Array:
 func _multi() -> bool:
 	return genre == RAW_DEEP
 
-# Authored figures form the base show; raw techno can vary their movement stacks between scenes.
-func _stack(look: Array, tier: String) -> Array:
-	if not _stack_now.is_empty() and _stack_scene == _scene and _stack_palette == _palette and _stack_look == _head_look and _stack_tier == tier:
-		return _stack_now   # it only changes with the scene, the palette, the look or the part of the track
-	_stack_scene = _scene
-	_stack_palette = _palette
-	_stack_look = _head_look
-	_stack_tier = tier
-	_stack_now = [look[3], look[4], look[5], look[6]]
-	if _multi() and _scene % 3 != 0:
-		var h := absi(hash(_head_look))
-		var gates: Array = STACK_CALM_GATES if tier == "calm" else STACK_GATES
-		_stack_now = [STACK_MOVES[(h + _scene * 3 + _palette) % STACK_MOVES.size()], gates[(floori(h / 7.0) + _scene * 2 + _palette * 5) % gates.size()],
-			STACK_COLOURS[(floori(h / 13.0) + _scene + _palette * 2) % STACK_COLOURS.size()], STACK_BEAMS[(floori(h / 17.0) + _scene * 3 + _palette) % STACK_BEAMS.size()]]
-	stack_name = "%s · %s · %s · %s" % _stack_now
-	return _stack_now
-
-# The sequencer, once a frame: the bar line and the step of the beat grid, a new block on its first bar (and with it a
-# new scene, and another every eight bars of a long block), and the hits of each lane. The depth of a hit is 45%; with gentle strobes quarter notes and 20%.
-func _sequence(_dt: float, grid: float, sec: String) -> void:
-	var salt := hash("%s:%s:%d" % [genre, title, _palette])
-	var bar := floori(grid / 4.0)
-	if bar < _blk_start or bar >= _blk_start + _blk_len or sec != _blk_section:
-		var first := _blk_section == "" or bar < _blk_start
-		_blk_index = 0 if first else _blk_index + 1
-		_blk_section = sec
-		_blk_start = bar
-		_blk_len = LightSequencer.length_for(sec, _blk_index, salt)
-	# Scenes change with the passage (passage.gd), not with every block: the block only keeps the grid.
-	_seq_bar = bar
-	seq_text = "bar %d of %d · block %d" % [bar - _blk_start + 1, _blk_len, _blk_index + 1]
-
-# Where a beam may be aimed: inside the hall. The moves scale with the distance of their target, so a combination of a far
-# target and a wide move could aim far outside the walls; here it ends at the wall instead.
-static func _inside(v: Vector3) -> Vector3:
-	return Vector3(clampf(v.x, -24.0, 24.0), clampf(v.y, 0.0, 14.5), clampf(v.z, -36.0, 35.0))
-
-func _style() -> Dictionary:
-	if _multi(): return L.RAW_DEEP_STYLE
-	if not _style_cache.has(mood_key): _style_cache[mood_key] = L.style_of(mood_key, mood.family)
-	return _style_cache[mood_key]
-
-# One colour of the palette for a head: the look's spread (sides, alternate, trusses, depth) over all the palette's
-# colours instead of two, and the dominant colour of a "mono" look moves on every 64 beats.
-func _spread(name: String, h: L.Head, k32: int, k64: int, pal: Array) -> Color:
-	var n := pal.size()
-	var side := 0 if h.fx.mount.x < 0.0 else 1
-	match name:
-		"sides", "centreWhite": return pal[(k32 + side) % n]
-		"alternate": return pal[(h.slot + k64) % n]
-		"trusses": return pal[(h.row + k64) % n]
-		"bands": return pal[mini(floori(L.depth(h.fx.mount) * n), n - 1)]   # a colour for each band of the hall's depth
-		"wheel": return pal[(h.slot + k32) % n]                              # head by head round the palette, a step every eight bars
-		"mirror": return pal[(k32 + floori(absf(h.xn) * n)) % n]            # the same on both sides, out from the middle
-		"rows": return pal[(h.row + k32) % n]                                # truss by truss
-		"depth":
-			var at := L.depth(h.fx.mount) * (n - 1)
-			var i := mini(floori(at), n - 1)
-			return pal[i].lerp(pal[mini(i + 1, n - 1)], at - i)
-	return pal[k64 % n]
-
-# A break need not be the same floor scan every time: the heads take a curtain or a rake towards the stage,
-# and lean further out as the build-up grows.
-func _break_target(h: L.Head, p: Vector3, k: Dictionary, s: Dictionary, sig: Dictionary) -> Vector3:
-	var variant := (_scene + _palette) % 3
-	if variant == 0: return L.floor_target(h, p, k, _beat, "break", sig.build, sig.energy, sig.drop)
-	var t: Vector3 = L.move("breathe", L.position("curtain", h, p, k, s), h, p, k) if variant == 1 else L.move("sway", L.position("rakeStage", h, p, k, s), h, p, k)
-	return t.lerp(Vector3(t.x, 13.0, t.z), clampf(sig.build, 0.0, 1.0) * 0.5)
-
-func _mood_key() -> String:
-	if MOOD_OF.has(genre): return MOOD_OF[genre]
-	if bpm > 160.0: return "dnb"
-	if bpm > 145.0: return "harddance"
-	return "techno"
-
-func _set_mood(key: String) -> void:
-	mood = _mood(key)
-	mood_key = key
-	_multi_was = _multi()
-	_pool = RAW_DEEP_PALETTES.map(func(p): return p.map(func(h): return _hex(h))) if _multi() else _palette_pool(key)
-	_palette = 0
-	_flow = {}
-	_pick_program("intro")
-
-# --- the rig, as the director sees it ---
-
-func _cast() -> void:
-	var lists := {"overhead": [], "stage": [], "row": []}
-	for f in rig.fixtures:
-		if f.kind == Rig.WASH:
-			_washes.append(f)
-			continue
-		var h := L.Head.new()
-		h.fx = f
-		h.u = f.u
-		h.xn = f.xn
-		h.row = f.row
-		h.hanging = f.up.y < -0.5
-		match f.group:
-			"hall":
-				h.role = "overhead"
-				h.row = f.truss
-			"rear":
-				h.role = "overhead"
-				h.row = 5
-			"side":
-				h.role = "overhead"
-				h.row = 6
-			"front": h.role = "row"
-			_: h.role = "stage"   # the towers behind the DJ, the delay towers, the stage roof's spots
-		h.slot = lists[h.role].size()
-		lists[h.role].append(h)
-		h.rp = randf() * 2.0 - 1.0
-		h.rt = randf()
-		h.bank = 2 if h.role != "overhead" else 1 if absf(f.mount.x) > 18.0 else 0
-		h.lit_key = fposmod(h.row * 7.31 + h.u * 13.7, 1.0)
-		_heads.append(h)
-	_bar_level.resize(rig.battens.size())
-	_bar_level.fill(0.0)
 
 # --- the signals ---
 
@@ -516,102 +318,59 @@ func _flowing(sig: Dictionary, dt: float) -> Dictionary:
 		"kick": F.pulse * 0.5, "accent": sig.accent, "drop": 0.0, "lift": F.lift, "hype": 0.35 if F.tier == "peak" else 0.0,
 		"energy": 0.25 + rel * 0.6, "bass": sig.bass, "mid": sig.mid, "treble": sig.treble, "phase_clock": F.clock, "beats": floorf(F.clock), "sinceBreak": 0.0}
 
-# --- choosing ---
 
-# the next program for this part of the track, never the one that is already up if there is a choice
-func _pick_program(sec: String) -> void:
-	var list := []
-	for i in PROGRAMS.size():
-		if PROGRAMS[i].tier == TIER.get(sec, "mid"): list.append(i)
-	var at := list.find(_program)
-	_program = list[_scene % list.size() if at < 0 else (at + 1) % list.size()]
+# Where a beam may be aimed: inside the hall.
+static func _inside(v: Vector3) -> Vector3:
+	return Vector3(clampf(v.x, -24.0, 24.0), clampf(v.y, 0.0, 14.5), clampf(v.z, -36.0, 35.0))
 
-func _next(sec: String) -> void:
-	if not _told and _t - _palette_at >= float(mood.paletteHold):
-		_palette += 1
-		_palette_at = _t
-	_scene += 1
-	_pick_program(sec)
-	_scene_at = _t
+var _style_cache := {}
+var _calm_music := false
+var _breaking := false
+var _bar_keys: Array = []
+var _bar_cols: Array = []
+var _dots := {}
+var _pumping := false
 
-func _start_track(sec: String) -> void:
-	_palette += 1
-	_palette_at = _t
-	_beat = 0
-	_next(sec)
-	_pending = {}
-	_track_at = -1.0
+func _style() -> Dictionary:
+	if _multi(): return L.RAW_DEEP_STYLE
+	if not _style_cache.has(mood_key): _style_cache[mood_key] = L.style_of(mood_key, mood.family)
+	return _style_cache[mood_key]
 
-# The heads' look and the trusses' formation. A new palette is the show hearing a new track: it gets two looks of
-# its own for each part of a track, with a shuffled selection and memory of recent figures.
-func _hangar_looks(tier: String, brk: bool) -> void:
-	var style := _style()
-	var chosen: Dictionary = L.PACE.normal
-	var pace_k := float(style.pace) / maxf(0.25, float(tune.pace))
-	var track := _palette != _head_palette
-	var cue := _scene != _head_scene
-	if _style_key != mood_key:
-		_style_key = mood_key
-		_head_palette = -1
-	if track or _head_palette == -1:
-		_head_palette = _palette
-		_head_fresh = true
-		for part in ["calm", "mid", "big"]:
-			var own := []
-			for key in style.looks:
-				if L.HEAD_LOOKS.has(key) and part in L.HEAD_LOOKS[key][1]: own.append(key)
-			var list: Array = own if own.size() >= 2 else L.head_tier(part)
-			var rng := RandomNumberGenerator.new()
-			rng.seed = hash("%s:%s:%d:%s:%d" % [genre, title, _palette, part, _head_turn[part]])
-			list = list.duplicate()
-			for i in range(list.size() - 1, 0, -1):
-				var j := rng.randi_range(0, i)
-				var swap = list[i]
-				list[i] = list[j]
-				list[j] = swap
-			if _multi():   # six looks of its own for each part of a track, not two
-				var six := []
-				for i in mini(6, list.size()): six.append(list[(_head_turn[part] + i) % list.size()])
-				_head_set[part] = six
-				_head_turn[part] += six.size()
-			else:
-				var four := []
-				for i in mini(4, list.size()): four.append(list[(_head_turn[part] + i) % list.size()])
-				_head_set[part] = four
-				_head_turn[part] += four.size()
-	_head_scene = _scene
-	if not brk and (_head_fresh or (cue and _t - _head_at >= chosen.head * pace_k * (0.35 if _multi() else 1.0)) or not tier in L.HEAD_LOOKS[_head_look][1]):
-		var choices: Array = _head_set[tier]
-		var next: String = choices[(choices.find(_head_look) + 1) % choices.size()]
-		if choices.size() > 2:   # avoid the recent figures in every genre
-			var fresh := choices.filter(func(c): return c != _head_look and not c in _head_recent)
-			if not fresh.is_empty(): next = fresh[posmod(hash("%s:%d:%s" % [title, _scene, tier]), fresh.size())]
-		if next != _head_look:
-			_head_recent.push_front(_head_look)
-			if _head_recent.size() > 2: _head_recent.resize(2)
-			_head_look = next
-			_head_at = _t
-		_head_fresh = false
-	# the trusses: at a scene cue once a formation has held its time, sooner for a new track; not during a break
-	if _palette != _truss_palette:
-		_truss_palette = _palette
-		_truss_track = true
-	var truss_cue := _scene != _truss_scene
-	_truss_scene = _scene
-	if not brk and truss_cue and _t - _truss_at >= (chosen.track if _truss_track else chosen.truss) * pace_k:
-		var n := L.TRUSS_LOOKS.size()
-		var next := (_truss_look + (3 if _truss_track else 1)) % n   # a new track skips ahead for a bigger change
-		var any := false
-		for i in n:
-			if tier in L.truss_tiers(i) and L.TRUSS_LOOKS[i] in style.trusses: any = true
-		for _i in n:
-			if tier in L.truss_tiers(next) and (not any or L.TRUSS_LOOKS[next] in style.trusses): break
-			next = (next + 1) % n
-		_truss_look = next
-		_truss_at = _t
-		_truss_track = false
-	head_name = L.HEAD_LOOKS[_head_look][0]
-	truss_name = L.TRUSS_LOOKS[_truss_look]
+func _mood_key() -> String:
+	if MOOD_OF.has(genre): return MOOD_OF[genre]
+	if bpm > 160.0: return "dnb"
+	if bpm > 145.0: return "harddance"
+	return "techno"
+
+func _set_mood(key: String) -> void:
+	mood = _mood(key)
+	mood_key = key
+	_pool = RAW_DEEP_PALETTES.map(func(p): return p.map(func(h): return _hex(h))) if _multi() else _palette_pool(key)
+	_flow = {}
+
+# --- the rig, as the show sees it ---
+
+func _cast() -> void:
+	var count := {}
+	for f in rig.fixtures:
+		if f.kind == Rig.WASH:
+			_washes.append(f)
+			continue
+		var h := L.Head.new()
+		h.fx = f
+		h.u = f.u
+		h.xn = f.xn
+		h.row = f.truss if f.group == "hall" and f.truss >= 0 else f.row
+		h.hanging = f.up.y < -0.5
+		h.role = "overhead" if f.group in ["hall", "rear", "side"] else "row" if f.group == "front" else "stage"
+		h.slot = count.get(f.group, 0)
+		count[f.group] = h.slot + 1
+		h.rp = randf() * 2.0 - 1.0
+		h.rt = randf()
+		h.level = 0.0
+		_heads.append(h)
+	_bar_level.resize(rig.battens.size())
+	_bar_level.fill(0.0)
 
 # --- aiming ---
 
@@ -622,27 +381,160 @@ static func _toward(p: Vector3, t: Vector3) -> Vector2:
 static func _dir(a: Vector2) -> Vector3:
 	return Vector3(sin(a.y) * sin(a.x), -cos(a.y), sin(a.y) * cos(a.x))
 
-static func _out(h: L.Head) -> float:
-	return (-1.0 if h.xn < 0.0 else 1.0) * PI / 2.0
+# The clocks a cue's figures move by. Heads move in steps that land on the beat, never on a clock of their own;
+# only music without a beat (ambient) flows.
+func _clocks(c: Dictionary, grid: float, bld: float) -> Dictionary:
+	if c.is_empty(): return {}
+	if mood.flow: return {"m": _motion, "spin": _motion * 0.6, "phase": grid, "build": bld, "hangar_look": int(c.get("n", 0)) % 3}
+	var steps: float = c.steps
+	var n := floorf(grid / steps)
+	var phase := (n + smoothstep(0.0, 0.2, grid / steps - n)) * steps
+	return {"m": float(c.m) + phase * 0.25, "spin": float(c.m) + phase * 0.2, "phase": phase, "build": bld, "hangar_look": int(c.get("n", 0)) % 3}
 
-# A program's aim for a head: [pan, tilt]. overhead: a head that hangs, stage: one that stands.
-func _program_aim(name: String, hanging: bool, h: L.Head, k: Dictionary) -> Vector2:
-	var m: float = k.m
-	match name:
-		"Pillars": return Vector2(0.0, 0.05 + 0.04 * sin(m + h.u * 4.0)) if hanging else Vector2((h.u - 0.5) * 0.8, 1.9)
-		"Sway": return Vector2(0.0, 0.4 * sin(m * 0.8 + h.row * 0.7)) if hanging else Vector2((h.u - 0.5) * 1.1, 1.85 + 0.2 * sin(m + h.u * 4.0))
-		"Fan": return Vector2(_out(h), absf(h.xn) * 0.75 + 0.12 * sin(m + h.row)) if hanging else Vector2((h.u - 0.5) * 1.6, 1.75 + 0.15 * sin(m * 0.7))
-		"Cross": return Vector2(-_out(h), 0.25 + absf(h.xn) * 0.55 + 0.12 * sin(m + h.row * 1.3)) if hanging else Vector2(-(h.u - 0.5) * 1.4, 1.95)
-		"Carousel": return Vector2(k.spin + h.u * TAU + h.row * 0.8, 0.55) if hanging else Vector2(sin(m + h.u * 5.0) * 0.9, 1.8)
-		"Scatter": return Vector2(h.rp * PI, 0.15 + h.rt * 0.7) if hanging else Vector2(h.rp * 0.9, 1.5 + h.rt * 0.7)
-		"Wave": return Vector2(0.0, 0.7 * sin(m * 1.3 + h.row * 0.9 + h.u * 2.5)) if hanging else Vector2((h.u - 0.5) * 0.5, 1.75 + 0.3 * sin(m * 1.3 + h.u * 5.0))
-		"Chase": return Vector2(0.0, 0.2) if hanging else Vector2(sin(m * 0.5) * 0.4, 1.9)
-		"Dome": return Vector2(k.spin * 0.5 + h.u * TAU, 2.2 + 0.15 * sin(m + h.row)) if hanging else Vector2((h.u - 0.5) * 1.8, 2.3 + 0.2 * sin(m * 0.6 + h.u * 3.0))
-		"Wall": return Vector2(0.0, 0.3) if hanging else Vector2((h.u - 0.5) * 0.35, 1.72 + 0.2 * sin(m * 0.7))
-		"break":   # a slow sway that leans further out as the build-up grows
-			if hanging: return Vector2(_out(h), 0.25 + 0.2 * sin(m * 0.6 + h.row) + k.build * 0.9)
-			return Vector2((h.u - 0.5) * 1.2, 1.8 + k.build * 0.5)
-	return Vector2(0.0, 0.3)
+# A cue as one frame needs it: worked out once a frame, not once per head.
+class CueFrame:
+	var c: Dictionary
+	var groups: Dictionary
+	var lead := ""
+	var look: Array
+	var hall_cue := false
+	var stage := ""
+	var stage_group := ""
+	var motion := "still"
+	var steps := 2.0
+	var mirror := 1.0
+	var d := 0.0
+	var e := 0.0
+	var build := false
+	var route := "hold"
+	var rate := 1.0
+	var row := "curtain"
+	var spread := "mono"
+	var colours: Array
+	var zoom := 1.0
+	var beam_zoom := 1.0
+	var beam_gobo := 0.0
+	var k: Dictionary
+
+func _frame_of(c: Dictionary, grid: float, bld: float) -> CueFrame:
+	var cf := CueFrame.new()
+	if c.is_empty(): return cf
+	cf.c = c
+	cf.groups = c.groups
+	cf.lead = c.lead
+	cf.look = L.HEAD_LOOKS[c.look if c.look != "" else "floor"]
+	cf.hall_cue = c.groups.has("hall")
+	cf.stage = c.stage
+	cf.stage_group = ShowFigures.STAGE.get(c.stage, "")
+	cf.motion = c.motion_now
+	cf.steps = c.steps
+	cf.mirror = c.mirror
+	cf.d = c.d
+	cf.e = c.e
+	cf.build = c.build
+	cf.route = c.route_now
+	cf.row = c.row
+	cf.spread = c.spread
+	cf.colours = c.colours
+	var ch: String = c.chapter
+	cf.rate = 0.5 if _calm_music else 2.0 if ch == "peak" and cf.d >= 0.5 and not safe else 1.0
+	if cf.build: cf.rate = 1.0 + (1.0 if bld > 0.5 else 0.0) + (2.0 if bld > 0.8 and not safe else 0.0)
+	var quiet := ch in ["intro", "break", "build", "outro"]
+	cf.zoom = 1.35 if quiet else 0.75 if ch in ["peak", "drop"] else 0.9
+	if cf.build: cf.zoom *= 1.0 - bld * 0.5
+	var beam: Array = L.BEAMS.get(c.beam, L.BEAMS.normal)
+	cf.beam_zoom = beam[0]
+	cf.beam_gobo = beam[1] if beam[1] >= 0.0 else 0.0 if quiet else 0.7
+	cf.k = _clocks(c, grid, bld)
+	return cf
+
+# What a cue asks of one head, into _o_*: aim, level, rhythm, colour, zoom, gobo. A head the cue does not use is
+# dark and stays where it is.
+var _o_aim := Vector2.ZERO
+var _o_lv := 0.0
+var _o_rhythm := 1.0
+var _o_col := Color.WHITE
+var _o_zoom := 1.0
+var _o_gobo := 0.0
+
+func _render(cf: CueFrame, h: L.Head, s: Dictionary, grid: float, bld: float) -> void:
+	var f: Rig.Fixture = h.fx
+	var g := f.group
+	var lv: float = cf.groups.get(g, 0.0)
+	if lv > 0.0 and cf.stage != "" and (g == "back" or g == "roof") and not ShowFigures.stage_on(cf.stage, g, f.row): lv = 0.0
+	if lv <= 0.0:
+		_o_aim = h.aim
+		_o_lv = 0.0
+		_o_rhythm = 1.0
+		_o_col = h.color
+		_o_zoom = f.zoom
+		_o_gobo = f.gobo
+		return
+	var p := f.pos
+	var k := cf.k
+	var lead := g == cf.lead
+	var target: Vector3
+	var steps := cf.motion
+	match g:
+		"front": target = L.row_aim(cf.row, h, p, k)
+		"hall":
+			target = L.move(cf.look[3], L.position(cf.look[2], h, p, k, s), h, p, k)
+			if cf.look[3] != "still": steps = "still"
+		"rear", "side":
+			if cf.hall_cue: target = L.move(cf.look[3], L.position(cf.look[2], h, p, k, s), h, p, k)
+			else: target = ShowFigures.stage_target("", g, f.row, f.mount, h.xn, h.u, cf.d, cf.e, cf.mirror)
+		_:
+			var own := cf.stage_group == g or (g == "delay" and cf.stage == "held_rake")
+			target = ShowFigures.stage_target(cf.stage if own else "", g, f.row, f.mount, h.xn, h.u, cf.d, cf.e, cf.mirror)
+	if cf.build: target = target.lerp(Vector3(target.x * 0.6, 13.5, target.z), bld * 0.6)   # a build lifts and gathers
+	_o_aim = _toward(p, _inside(target))
+	if g != "front" and steps != "still" and not cf.build:
+		_o_aim += ShowFigures.step(steps, h.slot, h.row, h.u, h.xn, grid, cf.steps, 0.0 if safe and steps == "scissors" else 1.0, cf.mirror)
+	# the rhythm: the lead plays its route, the support breathes with the kick, a build accelerates
+	var rhythm := 1.0
+	if cf.build: rhythm = ShowFigures.pump(grid * cf.rate) if lead else 0.6 + 0.4 * ShowFigures.pump(grid * cf.rate)
+	elif _breaking: rhythm = 0.8 + 0.2 * sin(grid * TAU / 16.0 + h.u * 2.0)
+	elif lead: rhythm = ShowFigures.chase(cf.route, g, h.row if g != "back" else f.row, h.u, grid, cf.rate, cf.mirror)
+	elif cf.route != "hold" and _pumping: rhythm = 0.55 + 0.45 * ShowFigures.pump(grid)
+	if g == "front" and not lead: lv *= 0.6 if h.slot % 2 == 0 else 0.0   # a supporting row keeps the sightline
+	_o_lv = lv
+	_o_rhythm = rhythm
+	var col := _hue(cf, h, grid)
+	if cf.build: col = col.lerp(Color.WHITE, bld * 0.35)
+	_o_col = col
+	var z := cf.zoom
+	var gobo := 0.0
+	if g == "front": z *= 0.45   # keep space to see the booth and the rear rig
+	elif h.role == "overhead" and cf.hall_cue:
+		z *= cf.beam_zoom
+		gobo = cf.beam_gobo
+	elif g == "back" and f.kind == Rig.BEAM and lead: z *= 0.75   # tight beams draw the planes
+	if f.kind == Rig.SPOT: gobo = 1.0
+	_o_zoom = z
+	_o_gobo = gobo
+
+# A head's colour in a cue: the cue's colours spread over the rig the way its look asks.
+func _hue(cf: CueFrame, h: L.Head, grid: float) -> Color:
+	var cols: Array = cf.colours
+	var n := cols.size()
+	var out: Color
+	if n == 1 or cf.spread == "mono": out = cols[0]
+	elif n > 2:
+		var phrase := floori(grid / 32.0)
+		var side := 0 if h.fx.mount.x < 0.0 else 1
+		match cf.spread:
+			"alternate": out = cols[(h.slot + phrase) % n]
+			"trusses": out = cols[h.row % n]
+			"depth":
+				var at := L.depth(h.fx.mount) * (n - 1)
+				var i := mini(floori(at), n - 1)
+				out = cols[i].lerp(cols[mini(i + 1, n - 1)], at - i)
+			_: out = cols[(phrase + side) % n]
+	else:
+		var share := L.colour(cf.spread, h, grid)
+		out = (cols[0] as Color).lerp(cols[1], share.x).lerp(Color.WHITE, share.y)
+	if mood.warm > 0.0: out = out.lerp(WARM, mood.warm)
+	return _vivid(out)
 
 # --- every frame ---
 
@@ -650,7 +542,7 @@ func _direct(dt: float) -> void:
 	_t += dt
 	if _heads.is_empty(): _cast()
 	var key := _mood_key()
-	if key != mood_key or _multi() != _multi_was: _set_mood(key)
+	if key != mood_key or _pool.is_empty() or (_multi() != (_pool.size() == RAW_DEEP_PALETTES.size())): _set_mood(key)
 	var sig := _signals(dt)
 	if _rb != null and _rb.live(): _told = true
 	elif _listen != null: _told = _listen.title != ""
@@ -659,307 +551,165 @@ func _direct(dt: float) -> void:
 		_track_settle = SETTLE
 	if mood.flow: sig = _flowing(sig, dt)
 	var ev: Dictionary = sig.ev
-	var sec: String = sig.section
-	var tier: String = TIER.get(sec, "mid")
-	var brk: bool = sig.phase == "break"
-	var calm := not brk and tier == "calm"
+	var grid: float = sig.phase_clock
 
-	# ----- what just happened in the music -----
-	var starting := _track_at >= 0.0 and _t - _track_at >= (_track_settle if ev.kick > 0.0 else LATE)
-	if starting: _start_track(sec)
+	# ----- the track: its colours, once it has settled -----
+	if _track_at >= 0.0 and _t - _track_at >= (_track_settle if ev.kick > 0.0 else LATE):
+		_palette += 1
+		_palette_at = _t
+		_track_at = -1.0
+	if ev.silent and not _told and _t - _palette_at > 60.0:
+		_palette += 1
+		_palette_at = _t
 	if ev.kick > 0.0:
-		if ev.drop:
-			if not starting:
-				_beat = 0
-				_next(sec)
-				_pending = {}
-			_drop_at = _t
-			_drop_count += 1
-		# beats, not kicks: a kick that was missed for a bar or two moves the count on by the beats it was gone
-		var before := _beat
-		var gone := roundi(float(ev.kickGap) * maxf(float(sig.bpm), 60.0) / 60.0)
-		_beat += gone if before > 0 and gone > 1 and gone <= 16 else 1
-		var first := func(n: int) -> bool: return _beat > 1 and floori((before - 1) / float(n)) != floori((_beat - 1) / float(n))
-		_bar_start = _beat == 1 or first.call(8)
-		# hold a scene for a musical phrase, changing on its first beat; a calm part holds its look twice as long
-		var hold := 2 if calm else 1
-		if mood.flow and first.call(int(mood.sceneKicks) * hold) and _t - _scene_at >= float(mood.sceneMin) * hold: _next(sec)
+		# the bars answer the kick in a figure of their own; it changes with the cue
 		var n := rig.battens.size()
-		var pattern := (passage.index if not mood.flow else floori((_beat - 1) / 32.0)) % 4
-		var bar_hit: float = ev.kick * ({"lead": 1.0, "support": 0.7, "hold": 0.3}[passage.role("bars")] if not mood.flow else 1.0)
+		var pattern := int(designer.cue.get("n", 0)) % 4
 		var middle := (n - 1) / 2.0
+		var b := floori(grid)
 		for i in n:
 			var on := true
 			match pattern:
-				1: on = i % 2 == _beat % 2
-				2: on = absf(i - middle) < (_beat % 4 + 1) * n / 8.0
-				3: on = i % 4 == _beat % 4
-			if on: _bar_level[i] = bar_hit
-		if _bar_start:
-			for h: L.Head in _heads:
-				h.rp = randf() * 2.0 - 1.0
-				h.rt = randf()
-	else: _bar_start = false
-	if ev.silent:
-		if not _told and _t - _palette_at > 60.0:
-			_palette += 1
-			_palette_at = _t
-		_beat = 0
-	if ev.from != "":
-		# the track moved to another part while the kick kept going: a new look that fits it
-		if ev.from != "break" and sec != "break" and not ev.drop: _pending = {"section": sec, "at": _t}
-		elif ev.from == "break" and PROGRAMS[_program].tier != tier:
-			_pick_program(sec)
-			_scene_at = _t
-	if ev.lift and _t - _scene_at >= float(mood.sceneMin) - 4.0: _pending = {"section": sec, "at": _t - 3.0, "lift": true}
-	if mood.flow and _t - _scene_at >= float(mood.sceneMin): _next(sec)
-	# a new part, or a layer coming in, changes the look on the first beat of the next pair of bars
-	if not _pending.is_empty():
-		if ev.drop or (not _pending.has("lift") and _pending.section != sec) or sec == "break": _pending = {}
-		elif mood.flow and _bar_start and _t - _pending.at >= 3.0 and _t - _scene_at >= 12.0:
-			_next(sec)
-			_pending = {}
+				1: on = i % 2 == b % 2
+				2: on = absf(i - middle) < (b % 4 + 1) * n / 8.0
+				3: on = i % 4 == b % 4
+			if on: _bar_level[i] = ev.kick
+	_groove(dt, grid, story.chapter in ["break", "build"])
 
-	if _multi() and not brk: _sequence(dt, sig.phase_clock, sec)
-
-	# One passage at a time: a new one is a new scene, and the room, the bars and the episodes follow it.
-	if not mood.flow and passage.update(sig.phase_clock, sec, ev.drop, tune.groups, "%s:%s" % [genre, title]):
-		if _passage_seen >= 0 and not ev.drop and not starting and _t - _scene_at >= 8.0:
-			_next(sec)
-			_pending = {}
-		_passage_seen = passage.index
-		_frozen = {"m": _motion, "spin": _spin, "phase": sig.phase_clock}
-	var passages: bool = not mood.flow and not brk
-	# A figure changes its place only in steps, in the dark; on top of it every head moves in steps on the beat, and
-	# the rhythm travels through the light: the lead plays a pattern, the support pumps with the kick.
-	var still: bool = passages   # every genre: the lead plays a pattern on the beat, the support pumps with the kick
-	passage.stepped = passages
-	_groove(dt, sig.phase_clock, brk)
-
-	# the DJ asked for the next look: a new scene now, with the next look and formation
+	# ----- the story and the cue -----
+	var part: String = section
+	if mood.flow: part = {"low": "intro", "groove": "groove", "peak": "peak"}.get(sig.section, "groove")
+	story.update(dt, grid, part, build, dropped and not mood.flow)
+	if story.new_phrase:
+		for h: L.Head in _heads:
+			h.rp = randf() * 2.0 - 1.0
+			h.rt = randf()
 	if int(manual.looks) != _looks_seen:
 		_looks_seen = int(manual.looks)
-		_next(sec)
-		_head_at = -1000.0
-		_truss_at = -1000.0
-		_pending = {}
-
-	# ----- the look, eased -----
-	var P: Dictionary = PROGRAMS[_program]
-	var accent := 0.0 if brk else minf(0.55, maxf(sig.hype * 0.55, 0.25 if sec == "peak" else 0.0))
-	var ease := func(seconds: float) -> float: return 1.0 - exp(-dt / seconds)
-	for role in ROLES:
-		var base: float = BREAK_LOOK[role] if brk else P.w.get(role, 0.0)
-		_w[role] += (base + (DROP_LOOK[role] - base) * accent - _w[role]) * ease.call(0.65 if brk else 1.4)
-	_two_tone += ((1.0 if P.get("twoTone", false) or sig.hype > 0.4 else 0.0) - _two_tone) * ease.call(1.1)
-	_level += (SECTION_LEVEL.get(sec, 1.0) - _level) * ease.call(1.5)
-	# a track keeps its colours from its first kick to its last: one palette, the same two of its colours
-	var pal: Array = _pool[_palette % _pool.size()]
+		designer.next_look()
+	var style := _style()
+	_calm_music = float(style.pace) >= 1.4
 	var multi := _multi()
-	var pair := 0 if multi else floori(_palette / float(_pool.size())) * 2
-	_col = _col.lerp(pal[pair % pal.size()], ease.call(1.1))
-	_col2 = _col2.lerp(pal[(pair + 1) % pal.size()], ease.call(1.1))
-	var col := _col
-	var col2 := _col2
-	var act: float = sig.activity
-	# how much music there is: silence between two pieces of ambient is not a blackout
-	var present_want: float = ((0.6 + 0.4 * act) if act > 0.03 else 0.3) if mood.flow else act
-	_present += (present_want - _present) * (ease.call(1.5) if mood.flow else 1.0)
-	var held: bool = manual.strobe or manual.blinder
-	var master: float = 0.0 if manual.blackout else maxf(_present * _level, 1.0 if held else 0.0) * float(mood.level) * float(tune.master) * (1.0 - blackout)
-	visual_master = master
-	phrasing.update(dt, sig.phase_clock, sec, sig.build, sig.drop, mood.flow, safe, "%s:%s" % [genre, title], passage.index if passages else -1, not passages or not passage.stage_leads())
-	# the screen steps back while the stage carries the passage
-	if passages and passage.stage_leads(): visual_master *= 0.65
-	var screen_turn := not brk and phrasing.cue == 7 and hall.stage_screen != null and hall.stage_screen.visible
-	_screen_focus = lerpf(_screen_focus, 1.0 if screen_turn else 0.0, ease.call(2.0))
-	var single_colour := not multi and not brk and phrasing.cue == 1
-	var tint := func(c: Color) -> Color: return c.lerp(WARM, mood.warm) if mood.warm > 0.0 else c
-	var speed: float = mood.speed * (0.35 + sig.energy * 1.2 + sig.mid * 0.65 + sig.kick * 0.35) * (0.6 if calm else 1.0)
-	_motion += dt * speed * act
-	_spin_vel += ((speed * 1.4 if not brk and P.get("spin", false) else 0.0) - _spin_vel) * minf(1.0, dt * 2.0)
-	_spin += _spin_vel * dt
-	_chase += dt * (4.0 + sig.build * 14.0)
-	var strobe_rate: float = (6.0 + sig.build * 12.0 if brk and not manual.strobe else 14.0) * mood.strobeRate
-	if safe: strobe_rate = minf(strobe_rate, 6.0)   # gentle: three flashes a second at most
-	_strobe_clock += dt * strobe_rate
+	var pal: Array = _pool[_palette % _pool.size()]
+	var seen_coming := countin if next_phrase.to_lower().begins_with("chorus") else -1.0
+	designer.update(grid, story, {"style": style, "family": str(mood.family), "pal": pal, "multi": multi, "safe": safe,
+		"flow": mood.flow, "faders": tune.groups, "life": float(tune.look), "identity": "%s:%s" % [genre, title],
+		"t": _t, "pace": float(style.pace) / maxf(0.25, float(tune.pace)), "countin": seen_coming})
+	var c: Dictionary = designer.cue
+	var pc: Dictionary = designer.prev
+	var mixing: bool = designer.fade < 1.0 and not pc.is_empty()
+	var fk := smoothstep(0.0, 1.0, designer.fade)
+	var ch := story.chapter
+	var brk := ch in ["break", "build"]
+	var bld := clampf(story.build, 0.0, 1.0) if brk else 0.0
+	var dropk := clampf(sig.drop, 0.0, 1.0)
 
-	# ----- strobes and blinders -----
-	var strobing: bool = manual.strobe or (not safe and mood.strobes and ((brk and sig.riser > mood.strobeAt) or sig.drop > 0.55) and float(tune.strobe) > 0.0)
+	# ----- master, strobes and blinders -----
+	var act: float = sig.activity
+	var present_want: float = ((0.6 + 0.4 * act) if act > 0.03 else 0.3) if mood.flow else act
+	_present += (present_want - _present) * ((1.0 - exp(-dt / 1.5)) if mood.flow else 1.0)
+	var held: bool = manual.strobe or manual.blinder
+	var master: float = 0.0 if manual.blackout else maxf(_present, 1.0 if held else 0.0) * float(mood.level) * float(tune.master) * (1.0 - blackout)
+	visual_master = master
+	_screen_focus = lerpf(_screen_focus, 1.0 if c.get("screen", false) else 0.0, 1.0 - exp(-dt / 2.0))
+	if mood.flow: _motion += dt * float(mood.speed) * (0.35 + sig.energy) * act
+	_chase += dt * (4.0 + bld * 14.0)
+	var strobe_rate: float = (6.0 + bld * 12.0 if brk and not manual.strobe else 14.0) * mood.strobeRate
+	if safe: strobe_rate = minf(strobe_rate, 6.0)
+	_strobe_clock += dt * strobe_rate
+	# the night earns its strobes: never in the first build, a burst on a drop
+	var earned: bool = not safe and mood.strobes and float(tune.strobe) > 0.0 and story.night >= 0.5
+	var strobing: bool = manual.strobe or (earned and ((ch == "build" and sig.riser > mood.strobeAt) or (ch == "drop" and grid - story.chapter_from < 2.0)))
 	flash = 1.0 if strobing and floori(_strobe_clock) % 2 == 0 else 0.0
-	blind = maxf(1.0 if manual.blinder else 0.0, pow(sig.drop, 1.5) * mood.blinder)
+	blind = maxf(1.0 if manual.blinder else 0.0, pow(dropk, 1.5) * mood.blinder * story.night)
 	var strobe_k := 1.0 if manual.strobe else minf(1.0, float(tune.strobe))
 	rig.strobe = flash * master * strobe_k
 	rig.blinder = blind * master
 
 	# ----- the moving heads -----
-	var k := {"m": _frozen.m, "spin": _frozen.spin, "phase": _frozen.phase, "build": sig.build, "hangar_look": _scene % 3}
-	_hangar_looks(tier, brk)
-	var look: Array = L.HEAD_LOOKS[_head_look]
-	var stage_z := Rig.TRUSS_Z[0] - 8.0   # over the booth
-	var s := {"beat": _beat, "section": sec, "build": sig.build, "energy": sig.energy, "drop": sig.drop, "stage": stage_z}
-	var style := _style()
-	var tier_row := L.row_tier(tier)
-	var own := []
-	for r in style.get("row", []):
-		if r in tier_row: own.append(r)
-	var row_list: Array = own if not own.is_empty() else style.row if not style.get("row", []).is_empty() else tier_row
-	var drop_rows := ["sunburst", "vee", "fan"]
-	row_look = ("fan" if sig.build > 0.5 else "curtain") if brk else drop_rows[posmod(_drop_count - 1, drop_rows.size())] if _t - _drop_at < 6.0 else row_list[(_scene + _palette * 2) % row_list.size()]
-	var row_def: Array = L.ROW_LOOKS[row_look]
-	_row_w += ((0.28 + sig.build * 0.5 if brk else L.ROW_LEVEL.get(tier, 0.7)) * style.get("rowLevel", 1.0) * 0.55 - _row_w) * ease.call(1.2)
-	var lit_share: float = style.lit
-	var beats: float = sig.beats
-	var k32 := floori(beats / 32.0)   # the 32 and 64 beat counts the colour spread follows
-	var k64 := floori(beats / 64.0)
-	var pattern := floori(beats / 32.0) % 6
-	var bld := clampf(sig.build, 0.0, 1.0)
-	var dropk := clampf(sig.drop, 0.0, 1.0)
-	var e18: float = ease.call(1.8)
-	var e25: float = ease.call(2.5)
-	var e14: float = ease.call(1.4)
-	var e_moving: float = ease.call(0.1)
-	var e_settle: float = ease.call(0.7)
-	var e_gate: float = ease.call(0.65 if safe else 0.22)
-	# Every head moves in steps on the beat: two beats a step, every beat late in a peak; in a break the steps slow
-	# to a bar and grow with the build. A clap nods the rig a little.
-	var step_beats: float = 4.0 if brk or mood.flow else 1.0 if sec == "peak" and passage.progress >= 0.5 else 2.0
-	var clap_nod: float = 0.0 if safe or brk else float(groove.clap) * 0.05
-	var step_size: float = (0.25 + bld * 0.75 if brk else 0.35 if mood.flow else 1.0) * (0.5 if safe else 1.0)
-	var cue := "%d:%d:%d" % [_scene, floori((_beat - 1) / 16.0), floori(passage.progress * 4.0) if passage.stepped else 0]   # a step of a still figure moves in the dark
-	# what is the same for every head this frame, worked out once
-	var stack := _stack(look, tier)
-	var look_move: String = "still"
-	var look_gate: String = stack[1]
-	var look_colour: String = stack[2]
-	var look_beam: Array = L.BEAMS[stack[3]]
-	var row_gate: String = row_def[2]
-	var row_colour: String = row_def[3]
-	var pattern_gain := 2.5 if pattern in [1, 2, 4] else 1.5
-	var gains := {}
-	for g in [look_gate, row_gate, "patterns"]: gains[g] = 1.0 if calm or brk else float(L.GATE_GAIN.get(g, pattern_gain))
-	gains["all"] = 1.0
-	var warm: float = mood.warm
-	var counted := beats / 2.0 if calm or safe else beats
-	var white_k := bld * 0.35
-	var peak := sec == "peak"
-	var foreground_bank := 2 if brk else _scene % 3
-	var accent_bank := floori(beats / (16.0 if passages else 2.0)) % 3
+	var s := {"beat": floori(grid), "section": _m_section, "build": bld, "energy": sig.energy, "drop": dropk, "stage": Rig.TRUSS_Z[0] - 8.0}
+	var f_now := _frame_of(c, grid, bld)
+	var f_was := _frame_of(pc, grid, bld) if mixing else null
+	var f_drop := _frame_of(designer.drop_cue, grid, 0.0) if not designer.drop_cue.is_empty() else null
+	_breaking = story.chapter == "break"
+	_pumping = story.tension > 0.4 and not safe
+	# how hard the rig is driven: the story's tension, the music's energy, and the kick for a lead that burns
+	var drive: float = (0.2 + 0.45 * bld + 0.1 * sig.mid) if brk else 0.35 + 0.4 * story.tension + 0.15 * sig.energy
 	var e_kick: float = sig.kick * (0.18 if safe else 1.0)
-	var I_base: float = 0.1 + sig.mid * 0.15 + sig.build * 0.3 if brk else 0.045 + sig.energy * 0.23 + sig.bass * 0.12 + e_kick * 0.55 + sig.accent * 0.1
-	var kick_term: float = 0.0 if brk else e_kick * 0.55
-	var I_still: float = I_base - kick_term
-	var I_drop: float = sig.drop * 0.5
-	var I_accent: float = sig.accent * (0.04 if safe else 0.18) * master
-	var chase_gate: bool = not safe and not brk and P.get("gate", false)
-	var faders := {}
-	for g in GROUP_LEVEL: faders[g] = float(GROUP_LEVEL[g]) * float(tune.groups.get(g, 1.0))
+	var e_level: float = 1.0 - exp(-dt / 0.35)
+	var e_aim: float = 1.0 - exp(-dt / 0.4)
+	var e_moving: float = 1.0 - exp(-dt / 0.1)
+	var e_settle: float = 1.0 - exp(-dt / 0.7)
+	var e_colour: float = 1.0 - exp(-dt / (0.08 if fk >= 1.0 and ch == "drop" else 0.6))
+	var burning: bool = c.route_now == "hold" and not brk
+	var snap: bool = ch == "drop" and fk >= 1.0
+	var focus_k: float = _screen_focus * (1.0 - dropk)
 	for h: L.Head in _heads:
 		var f: Rig.Fixture = h.fx
-		var p := f.pos
-		var row: bool = h.role == "row"
-		var role: String = "stage" if row else h.role
-		var prole: String = passage.role(f.group) if passages and not row else ""
-		var a: Vector2
-		if h.role == "overhead":
-			if brk: a = _toward(p, _break_target(h, p, k, s, sig) if multi else L.floor_target(h, p, k, _beat, sec, sig.build, sig.energy, sig.drop))
-			else:
-				# in a stage passage the rear truss and the side towers keep their own lanes instead of the hall's looks
-				var lane := passage.stage_target(f.group, f.row, f.mount, h.xn, h.u, k.m) if passages and passage.stage_leads() and f.group in ["rear", "side"] else Vector3.INF
-				var target := L.move(look_move, L.position(look[2], h, p, k, s), h, p, k) if lane == Vector3.INF else lane
-				a = _toward(p, _inside(target))
-		elif row: a = _toward(p, L.row_aim(row_look, h, p, k))
-		else:
-			var pt := passage.stage_target(f.group, f.row, f.mount, h.xn, h.u, k.m) if passages else Vector3.INF
-			a = _program_aim("break" if brk else P.name, h.hanging, h, k) if pt == Vector3.INF else _toward(p, _inside(pt))
-		# a break holds the figure it came in with; the build is in the light, not in the movement
-		if brk and h.aimed: a = h.aim
-		# crossfade the asked aim as well as limiting the motors; a head dims while it travels far
 		if not h.aimed:
-			h.aim = _toward(p, p + f.dir)
+			h.aim = _toward(f.pos, f.pos + f.dir)
 			h.aimed = true
-		var pan_gap: float = atan2(sin(a.x - h.aim.x), cos(a.x - h.aim.x))
-		var gap: float = Vector2(pan_gap, a.y - h.aim.y).length()
-		if h.cue != cue:
-			if h.cue != "" and gap > 0.55: h.move_at = _t
-			h.cue = cue
-		var moving: bool = _t - h.move_at < 5.0 and gap > 0.2
-		h.move_level += ((0.2 if moving else 1.0) - h.move_level) * (e_moving if moving else e_settle)
-		if _t - h.move_at > 0.18:
-			h.aim.x += pan_gap * e25
-			h.aim.y += (a.y - h.aim.y) * e25
-		f.target = p + _dir(h.aim + passage.step(h.slot, h.row, h.u, h.xn, sig.phase_clock, step_beats, step_size) + Vector2(0.0, clap_nod)) * 30.0
-		var I: float = I_base if prole == "" else I_still + kick_term * ShowPassage.PULSE[prole] / 0.55
-		var pg := 1.0
-		if chase_gate and not row and role == "overhead" and prole in ["", "lead"]:
-			pg = 0.1 + 0.9 * pow(maxf(0.0, cos(h.u * TAU * 1.5 - sig.phase_clock * TAU / 4.0 + h.row * 1.1)), 3.0)
-		I = (I * (_row_w if row else _w[role] if prole == "" else passage.level(f.group, prole)) * pg + I_drop) * master
-		# give the centre, the sides and the stage turns in the foreground; a drop opens the full rig
-		var bank: int = h.bank
-		if not brk and accent_bank == bank: I += I_accent
-		# the genre's share of lit heads: the rest stay dark outside a drop
-		if not brk and not row and h.lit_key > lit_share and not (prole != "" and role == "stage"): I *= dropk * 0.9
-		var foreground: bool = bank == foreground_bank
-		var lv: float = 1.0 if foreground or prole != "" else 0.28 if calm or brk else 0.45
-		h.level += (lv - h.level) * e18
-		I *= h.level + (1.0 - h.level) * dropk
-		if not (prole != "" and role == "stage"): I *= phrasing.gain(bank, f.mount, dropk)
-		I *= 1.0 - _screen_focus * (0.6 if row or role == "stage" else 0.3) * (1.0 - dropk)
-		# hold each figure for 32 kicks; builds leave a small group near the stage
-		var build_on: bool = absf(h.xn) <= 1.0 - bld * 0.85 and (bld < 0.65 or bank == 2 or h.row % 3 == 0)
-		var gate_name: String = look_gate if h.role == "overhead" else row_gate if row else "patterns"
-		if safe and not row: gate_name = "all"
-		# in a passage the figure owns the stage's selection, and only the lead plays the look's gate
-		if prole != "" and (role == "stage" or prole != "lead"): gate_name = "all"
-		var on: bool = build_on if brk else L.gate(gate_name, h, counted, pattern)
-		if prole != "" and role == "stage": on = passage.stage_on(f.group, f.row)
-		if row and dropk < 0.5: on = on and posmod(h.slot, 4) == posmod(floori(sig.phase_clock / 8.0) + _scene, 4)
-		h.gate += ((1.0 if on else 0.0) - h.gate) * e_gate
-		var gain: float = gains[gate_name]
-		I *= (h.gate + (1.0 - h.gate) * dropk) * (gain + (1.0 - gain) * dropk)
+		_render(f_now, h, s, grid, bld)
+		var aim := _o_aim
+		var lv := _o_lv
+		var rhythm := _o_rhythm
+		var col := _o_col
+		var zoom := _o_zoom
+		var gobo := _o_gobo
+		if mixing:
+			# a crossfade, as on a desk: a head that leaves fades where it is, one that comes in is already in place,
+			# one that plays in both travels from the old figure to the new
+			_render(f_was, h, s, grid, bld)
+			if lv <= 0.0:
+				aim = _o_aim
+				col = _o_col
+			elif _o_lv > 0.0:
+				aim = _o_aim.lerp(aim, fk)
+				col = _o_col.lerp(col, fk)
+			rhythm = lerpf(_o_rhythm, rhythm, fk)
+			zoom = lerpf(_o_zoom, zoom, fk)
+			gobo = lerpf(_o_gobo, gobo, fk)
+			lv = lerpf(_o_lv, lv, fk)
+		elif lv <= 0.0 and f_drop != null:
+			_render(f_drop, h, s, grid, 0.0)   # dark now: wait in place for the drop
+			if _o_lv > 0.0:
+				aim = _o_aim
+				col = _o_col
+		# the motors: a head that has far to go travels in the dark
+		var pan_gap: float = atan2(sin(aim.x - h.aim.x), cos(aim.x - h.aim.x))
+		var gap: float = Vector2(pan_gap, aim.y - h.aim.y).length()
+		var moving: bool = gap > 0.45 and h.level > 0.05 and dropk < 0.5
+		if moving and _t - h.move_at > 1.0: h.move_at = _t
+		var travelling: bool = _t - h.move_at < 1.0 and gap > 0.15
+		h.move_level += ((0.15 if travelling else 1.0) - h.move_level) * (e_moving if travelling else e_settle)
+		h.aim.x += pan_gap * e_aim
+		h.aim.y += (aim.y - h.aim.y) * e_aim
+		f.target = f.pos + _dir(h.aim) * 30.0
+		h.level += (lv - h.level) * (1.0 if snap else e_level)
+		var accent: float = (0.75 + 0.5 * e_kick) if burning and f.group == c.lead else 1.0
+		var I: float = h.level * rhythm * drive * accent + (dropk * 0.5 if lv > 0.0 else 0.0)
 		I *= h.move_level + (1.0 - h.move_level) * dropk
-
-		# the lead's rhythm: light travels between its fixtures on the beat
-		if still and prole == "lead":
-			var lit := passage.chase(f.group, f.row, h.u, sig.phase_clock, sec)
-			I *= lit + (1.0 - lit) * dropk
-		elif still and prole == "support" and not safe:
-			var pumped := ShowPassage.pump(sig.phase_clock)
-			I *= pumped + (1.0 - pumped) * dropk
-		f.level = _lamp(I) * float(faders.get(f.group, 1.0))
-		# the look spreads the two colours, through a slow colour fade
-		var cname: String = look_colour if h.role == "overhead" else row_colour if row else "sides"
-		var share := L.colour(cname, h, beats)
-		var target := _vivid(_spread(cname, h, k32, k64, pal).lerp(Color.WHITE, share.y)) if multi else _vivid(col.lerp(col2, share.x).lerp(Color.WHITE, share.y))
-		if single_colour: target = col
-		# A whole techno block can use a single colour across the rig, including the row and washes.
-		if multi and _mono_block(): target = mono_colour(_colour_block() + _palette * 137)
-		if warm > 0.0: target = target.lerp(WARM, warm)
-		if brk: target = target.lerp(Color.WHITE, white_k)
+		I *= 1.0 - focus_k * (0.6 if h.role != "overhead" else 0.3)
+		f.level = _lamp(I * master) * float(GROUP_LEVEL.get(f.group, 1.0)) * float(tune.groups.get(f.group, 1.0))
 		if not h.colored:
-			h.color = target
+			h.color = col
 			h.colored = true
-		h.color = h.color.lerp(target, e14)
+		h.color = h.color.lerp(col, e_colour)
 		f.color = h.color
-		var z: float = 1.0 - sig.build * 0.4 if brk else 1.0
-		z *= 1.35 if calm or brk else 0.75 if peak else 0.9
-		var gobo: float = 0.7 if not brk and not calm and not row else 0.0
-		if row: z *= 0.45   # keep space to see the booth and the rear rig
-		if prole != "" and f.group == "back" and f.kind == Rig.BEAM: z *= 0.75   # tight beams draw the planes
-		if h.role == "overhead" and not brk:   # the look's beam: narrow, wide or with a gobo
-			z *= look_beam[0]
-			if look_beam[1] >= 0.0: gobo = look_beam[1]
-		if f.kind == Rig.SPOT: gobo = 1.0
-		f.zoom = z
+		f.zoom = zoom
 		f.gobo = gobo
 		f.spin = 0.06 if gobo > 0.0 else 0.0   # turns per beat: the gobos turn with the tempo
 
-	# ----- washes and bars -----
-	# Washes are the colour under the beams: a steady level for the part of the track that changes over a couple of
-	# seconds, rising in a build-up and swelling on a drop, and never flashing with the kick: that is what the heads do.
-	var wash_target: float = (0.1 + sig.build * 0.32 if brk else WASH_LEVEL.get(sec, 0.24) + mood.breathe * sig.mid * 0.25) * style.get("wash", 1.0)
-	if multi and not brk: wash_target *= 0.25 + 0.45 * (0.5 + 0.5 * sin(sig.phase_clock * TAU / 64.0))
-	_wash_level += (wash_target - _wash_level) * ease.call(1.6)
+	# ----- washes: the colour under the beams, never flashing with the kick -----
+	var cols: Array = c.colours
+	var wash_target: float = {"intro": 0.14, "groove": 0.22, "break": 0.3 + 0.25 * bld, "build": 0.3 + 0.25 * bld, "drop": 0.35, "peak": 0.28, "outro": 0.12}.get(ch, 0.22)
+	wash_target = (wash_target + mood.breathe * sig.mid * 0.2) * float(style.get("wash", 1.0)) * (0.6 if multi and not brk else 1.0)
+	_wash_level += (wash_target - _wash_level) * (1.0 - exp(-dt / 1.6))
+	if _wash_colours.size() != _washes.size():
+		_wash_colours.resize(_washes.size())
+		_wash_colours.fill(cols[0])
+	var e_wash: float = 1.0 - exp(-dt / 1.5)
+	var next_pal: Array = _pool[(_palette + 1) % _pool.size()]
 	for i in _washes.size():
 		var f: Rig.Fixture = _washes[i]
 		var p := f.pos
@@ -969,109 +719,112 @@ func _direct(dt: float) -> void:
 			_: f.target = Vector3(p.x, 0.0, p.z + 3.0)
 		f.zoom = 1.0
 		f.gobo = 0.0
-		f.level = _lamp((maxf(_wash_level * _w.wash, mood.wash) + sig.drop * 0.3 + sig.lift * 0.15) * master) * float(tune.groups.get("wash", 1.0))
+		f.level = _lamp((maxf(_wash_level, mood.wash) + dropk * 0.3 + sig.lift * 0.1) * master) * float(tune.groups.get("wash", 1.0))
 		f.level *= 1.0 - _screen_focus * 0.5 * (1.0 - dropk)
-		f.level *= phrasing.gain(2 if f.group == "roof" else 1, f.mount, dropk)
-		f.color = tint.call(pal[i % pal.size()] if multi else col2 if i % 2 else col)
-		if single_colour: f.color = tint.call(col)
-		if multi and _mono_block(): f.color = mono_colour(_colour_block() + _palette * 137)
+		var want: Color = cols[(i + 1) % cols.size()] if cols.size() > 1 else cols[0]
+		if incoming != "": want = want.lerp(next_pal[i % next_pal.size()], 0.7 * mix)   # a mix: the next track's colour arrives in the washes first
+		if mood.warm > 0.0: want = want.lerp(WARM, mood.warm)
+		_wash_colours[i] = (_wash_colours[i] as Color).lerp(want, e_wash)
+		f.color = _wash_colours[i]
+
+	# ----- bars: the kick in a figure, the hats ticking along, a build racing, a drop burning -----
+	if _bar_keys.size() != rig.battens.size():
+		_bar_keys.resize(rig.battens.size())
+		_bar_keys.fill("")
+	var bars_k: float = {"intro": 0.25, "groove": 0.55, "break": 0.3, "build": 0.6, "drop": 1.0, "peak": 0.85, "outro": 0.25}.get(ch, 0.5)
+	var bar_colour: Color = h_colour(cols, 0)
 	for i in rig.battens.size():
 		var bt: Rig.Batten = rig.battens[i]
 		_bar_level[i] = _bar_level[i] * exp(-dt * mood.decay)
 		var breathe: float = (0.25 + mood.breathe) * sig.mid * (0.5 + 0.5 * sin(_t * 0.8 + i * 0.6)) if mood.breathe > 0.0 or brk else 0.0
-		var run: float = sig.build * pow(0.5 + 0.5 * sin(bt.u * 5.0 + maxi(bt.truss, 0) + _chase), 4.0) if brk else 0.0   # a chase racing along as the build-up grows
-		var hit: float = sig.accent * (0.5 if i % 2 == _beat % 2 else 0.1) * (0.4 if passages and passage.role("bars") == "hold" else 1.0)
-		bt.level = _lamp(maxf(maxf(maxf(_bar_level[i], breathe), maxf(run, hit)) * _w.bars, maxf(sig.drop, sig.lift * 0.45)) * master) * float(tune.groups.get("batten", 1.0))
-		bt.color = mono_colour(_colour_block() + _palette * 137) if multi and _mono_block() else pal[i % pal.size()] if multi else col2 if i % 2 else col
-		if single_colour: bt.color = col
-		var bar_phrase := passage.index if passages else floori(sig.phase_clock / 32.0)
-		var bar_pattern := BarPixels.pattern_for(bar_phrase, i, bt.group, safe)
-		bt.pixel_levels = BarPixels.levels(bar_pattern, floori(sig.phase_clock / 16.0))
-		for pixel in Rig.Batten.PIXELS:
-			var pixel_color := bt.color
-			if bar_pattern in ["odd", "even"] and not single_colour and not (multi and _mono_block()) and pixel % 2 == 0:
-				pixel_color = col2 if not multi else pal[(i + 1) % pal.size()]
-			bt.pixel_colors[pixel] = pixel_color
-		bt.level *= phrasing.gain(2 if bt.group in ["front", "back"] else 1, bt.mount, dropk)
+		var run: float = bld * pow(0.5 + 0.5 * sin(bt.u * 5.0 + maxi(bt.truss, 0) + _chase), 4.0) if brk else 0.0
+		var hit: float = sig.accent * (0.5 if i % 2 == floori(grid) % 2 else 0.1)
+		var kick_bar: float = 0.0 if brk else _bar_level[i]
+		bt.level = _lamp(maxf(maxf(maxf(kick_bar, breathe), maxf(run, hit)) * bars_k, maxf(dropk, sig.lift * 0.45)) * master) * float(tune.groups.get("batten", 1.0))
+		bt.color = h_colour(cols, i)
+		# the bar's pixels change with the cue, every four bars, or with the colours: not every frame
+		var bar_key := "%d:%d:%s" % [int(c.n), floori(grid / 16.0), safe]
+		if _bar_keys[i] != bar_key or _bar_cols != cols:
+			_bar_keys[i] = bar_key
+			var bar_pattern := BarPixels.pattern_for(int(c.n), i, bt.group, safe)
+			bt.pixel_levels = BarPixels.levels(bar_pattern, floori(grid / 16.0))
+			var odd := bar_pattern in ["odd", "even"]
+			for pixel in Rig.Batten.PIXELS:
+				bt.pixel_colors[pixel] = h_colour(cols, i + 1) if odd and pixel % 2 == 0 else bt.color
 		# hats tick along the bars: a quarter of them at a time, walking on with every hat
-		if passages and posmod(i + int(groove.hat_count), 4) == 0:
+		if ch in ["groove", "peak"] and posmod(i + int(groove.hat_count), 4) == 0:
 			bt.level = maxf(bt.level, _lamp(groove.hats * 0.4 * master) * float(tune.groups.get("batten", 1.0)))
 		if safe and not manual.strobe:
-			var glow: float = (0.04 + sig.mid * 0.08) * (0.8 + 0.2 * sin(sig.phase_clock * TAU / 32.0 + bt.u))
-			bt.level = _lamp(glow * _w.bars * master) * float(tune.groups.get("batten", 1.0))
-
-		# Pixel movement adds detail without more whole-room flashes.
-		bt.chase = fposmod(sig.phase_clock / (8.0 if safe else 4.0) * (-1.0 if i % 2 else 1.0) + bt.u, 1.0)
-		bt.chase_amount = (0.55 if safe else 0.85) * (1.0 - dropk) if gestures.name == "spatial_sequence" and gestures.mix > 0.5 and not calm and not brk else 0.0
+			var glow: float = (0.04 + sig.mid * 0.08) * (0.8 + 0.2 * sin(grid * TAU / 32.0 + bt.u))
+			bt.level = _lamp(glow * master) * float(tune.groups.get("batten", 1.0))
+		bt.chase = fposmod(grid / (8.0 if safe else 4.0) * (-1.0 if i % 2 else 1.0) + bt.u, 1.0)
+		bt.chase_amount = 0.0
 		bt.strobe = flash * strobe_k * master * float(tune.groups.get("batten", 1.0))
 
-	# ----- the stage set: rings swell on the kick; tubes and frames play a figure per passage on the beat; in a quiet
-	# moment the tubes flash on the melody instead; a break fills the tubes with the build; a drop lights it all -----
-	var piece: Color = mono_colour(_colour_block() + _palette * 137) if multi and _mono_block() else col
-	rig.piece_color = col if single_colour else piece
-	rig.frame_color = rig.piece_color.lerp(Color.WHITE, 0.35)
+	_bar_cols = cols
+	# ----- the stage set: rings swell on the kick; tubes and frames play the cue's figure on the beat; in a quiet
+	# moment the tubes flash on the melody; a break fills the tubes with the build; a drop lights it all -----
+	rig.piece_color = bar_colour
+	rig.frame_color = bar_colour.lerp(Color.WHITE, 0.35)
 	var pieces: float = float(tune.groups.get("batten", 1.0))
 	var kick_k: float = sig.kick * (0.3 if safe else 1.0)
-	var swell: float = sig.build * 0.25 if brk else kick_k
+	var swell: float = bld * 0.25 if brk else kick_k * story.tension
 	for i in rig.ring_at.size():
-		rig.ring_levels[i] = _lamp((0.05 + swell * 0.9 + sig.drop * 0.4) * master) * pieces
+		rig.ring_levels[i] = _lamp((0.05 + swell * 0.9 + dropk * 0.4) * master) * pieces
 	var melodic: bool = brk or sig.energy < 0.45
 	if int(groove.leads) != _dot_seen:
 		_dot_seen = int(groove.leads)
 		if melodic:
 			_dot_flash = 1.0
 			_dot_pick += 1
+			_dots.clear()   # two in three tubes answer the melody, a different two each time
+			for part_i in rig.set_part:
+				if part_i < Rig.FRAME and not _dots.has(part_i): _dots[part_i] = posmod(hash("%d:%d" % [part_i, _dot_pick]), 3) != 0
 	_dot_flash *= exp(-dt * (4.0 if safe else 8.0))
-	var block := passage.index if passages else floori(sig.phase_clock / 64.0)
-	var tubes := ShowSet.tube_mode(block)
-	var frames := ShowSet.frame_mode(block)
-	var grid: float = sig.phase_clock
+	var tubes: String = c.tubes if c.tubes != "" else ShowSet.tube_mode(int(c.n))
+	var frames: String = c.frames if c.frames != "" else ShowSet.frame_mode(int(c.n))
 	for i in rig.set_pixels.size():
-		var part: int = rig.set_part[i]
+		var part_i: int = rig.set_part[i]
 		var place: float = rig.set_place[i]
 		var v: float
-		if part >= Rig.FRAME:
-			v = ShowSet.frame(frames, part - Rig.FRAME, place, grid, kick_k) if not brk else 0.06 + 0.25 * sig.build
-		elif brk:
-			v = 1.0 if place <= sig.build else ShowSet.DIM
-		else:
-			v = ShowSet.tube(tubes, part, place, grid, kick_k)
-		if melodic and part < Rig.FRAME and posmod(hash("%d:%d" % [part, _dot_pick]), 3) != 0: v = maxf(v, _dot_flash)
+		if part_i >= Rig.FRAME:
+			v = ShowSet.frame(frames, part_i - Rig.FRAME, place, grid, kick_k) if not brk else 0.06 + 0.25 * bld
+		elif brk: v = 1.0 if place <= bld else ShowSet.DIM
+		else: v = ShowSet.tube(tubes, part_i, place, grid, kick_k)
+		if melodic and part_i < Rig.FRAME and _dots.get(part_i, false): v = maxf(v, _dot_flash)
 		if safe: v = minf(v, 0.4)
-		rig.set_levels[i] = _lamp((v * 0.8 + sig.drop * 0.4) * master) * pieces
+		rig.set_levels[i] = _lamp((v * 0.8 * (0.5 + 0.5 * story.tension) + dropk * 0.4) * master) * pieces
 
-	# ----- the trusses on their winches -----
-	# Heavy trusses hold a formation for minutes. In a break they sink further as the build grows, in a measured
-	# wave, and level out; the drop takes them back up to the formation.
+	# ----- the trusses on their winches: a formation for minutes; a break sinks them with the build -----
 	for i in rig.trusses.size():
 		var v := i / float(rig.trusses.size() - 1)
-		var base := L.truss_drop(_truss_look, v, i)
+		var base := L.truss_drop(int(c.truss), v, i)
 		var want := base
-		if brk and _grooved: want = minf(L.DEEPEST, base + sig.build * 2.0 + maxf(0.0, sin(v * TAU - sig.build * PI)) * sig.build)
+		if brk and _grooved: want = minf(L.DEEPEST, base + bld * 2.0 + maxf(0.0, sin(v * TAU - bld * PI)) * bld)
 		rig.truss_targets[i] = want
-		rig.truss_rolls[i] = 0.0 if brk else L.truss_roll(_truss_look, i)
+		rig.truss_rolls[i] = 0.0 if brk else L.truss_roll(int(c.truss), i)
 
-	# the room itself: how much of all this lands on walls, floor and crowd, and in what colour
-	var room_base := mono_colour(_colour_block() + _palette * 137) if multi and _mono_block() else col
-	rig.room_color = room_base.lerp(Color.WHITE, maxf(flash, blind * 0.7))
-	rig.room_level = (1.5 + sig.energy * 7.0 + sig.kick * (14.0 if passages else 26.0) + sig.build * 6.0 + sig.lift * 14.0 + flash * 100.0 + blind * 50.0) * master
+	# ----- the room: how much of all this lands on walls, floor and crowd, and in what colour -----
+	rig.room_color = (cols[0] as Color).lerp(Color.WHITE, maxf(flash, blind * 0.7))
+	rig.room_level = (1.5 + sig.energy * 7.0 + sig.kick * 14.0 * story.tension + bld * 6.0 + sig.lift * 14.0 + flash * 100.0 + blind * 50.0) * master
+	head_name = L.HEAD_LOOKS[c.look][0] if c.look != "" else ""
+	truss_name = L.TRUSS_LOOKS[int(c.truss)]
+	row_look = c.row
 	hall_look = [head_name, truss_name, L.ROW_LOOKS[row_look][0]]
-	status = ("build-up" if sig.build > 0.45 else "break") if brk else SECTION_NAME.get(sec, sec) + " · " + head_name
-	_shown = [col, col2]
-	colours_in_use = [mono_colour(_colour_block() + _palette * 137)] if multi and _mono_block() else pal if multi else _shown
-	if single_colour: colours_in_use = [col]
-	gestures.update(dt, sig.phase_clock, sec, sig.drop, safe, mood.flow, "%s:%s" % [genre, title], bpm, _multi(), not passages or passage.progress < 0.15)
-	if not held: gestures.apply(rig, master, tune.groups, safe)
+	status = ("build-up" if bld > 0.45 else "break") if brk else ch
+	colours_in_use = cols.duplicate()
+	_shown = [cols[0], cols[1] if cols.size() > 1 else cols[0]]
 
-# SV in the browser draws a level of 1 as a full beam and its renderer is exposed for levels around 0.2 to 0.5;
-# this rig's lamps are linear up to 1. A soft knee keeps the order of things (calm, groove, drop) and lets the
-# quieter levels read as light, as they did in the browser.
+static func h_colour(cols: Array, i: int) -> Color:
+	return cols[posmod(i, cols.size())]
+
+# The rig's lamps are linear up to 1. A soft knee keeps the order of things (calm, groove, drop) and lets the
+# quieter levels read as light.
 static func _lamp(I: float) -> float:
 	return 1.0 - exp(-maxf(I, 0.0) * 3.5)
 
-# The parts of the track as the show plays them: claps answer from the towers, hats tick along the bars, percussion
-# on the delay towers, the bass widens the figure, and a lead coming in opens it. Without sound to analyse (rekordbox
-# alone), the beat grid gives a clap on two and four and a hat on every off-beat.
+# The parts of the track as the show plays them: claps, hats, the bass, a lead coming in. Without sound to analyse
+# (rekordbox alone), the beat grid gives a clap on two and four and a hat on every off-beat.
 func _groove(dt: float, grid: float, brk: bool) -> void:
 	var p: ListenParts = _listen.parts if _listen != null and _listen.source != "none" else null
 	var heard := p != null and (p.present[4] > 0.05 or p.present[5] > 0.05)
@@ -1085,7 +838,6 @@ func _groove(dt: float, grid: float, brk: bool) -> void:
 		groove.bodies = p.hits[2]
 		groove.leads = p.hits[3]
 		groove.bass = p.level[1] * p.present[1]
-		if p.came_in[3] or p.came_in[2]: passage.open()
 	elif not brk and _activity > 0.3:
 		var step := floori(grid * 2.0)
 		if step != _grid_step:
@@ -1098,23 +850,9 @@ func _groove(dt: float, grid: float, brk: bool) -> void:
 				groove.claps += 1
 		groove.bass = 0.5
 	if brk: groove.bass = 0.0
-	passage.breath = groove.bass
-
-func _mono_block() -> bool:
-	var identity := "%s:%d" % [title, _palette]
-	var i := _colour_block()
-	return posmod(hash("%s:%d:mono" % [identity, i]), 5) == 1 and posmod(hash("%s:%d:mono" % [identity, i - 1]), 5) != 1
-
-# A single-colour block lasts a whole passage, so colour does not change on its own clock.
-func _colour_block() -> int:
-	return _blk_index if mood.flow else passage.index
-
-static func mono_colour(block: int) -> Color:
-	var colours := [Color(0.03, 0.12, 1.0), Color(1.0, 0.02, 0.01), Color(0.03, 1.0, 0.08), Color.WHITE, Color(1.0, 0.58, 0.24)]
-	return colours[posmod(hash("%d:colour" % block), colours.size())]
 
 # How the beam groups weigh against each other (the live faders' groups multiply this).
 const GROUP_LEVEL := {"hall": 1.0, "front": 1.0, "back": 0.9, "rear": 0.85, "side": 0.85, "delay": 0.85, "roof": 0.8}
 
 func scene_text() -> String:
-	return "%s · %s · %s · %s · trusses %s · row %s%s%s" % [status, PROGRAMS[_program].name, mood.get("family", ""), ShowPhrasing.NAMES[phrasing.cue], truss_name, row_look, (" · " + seq_text) if _multi() else "", (" · " + gestures.name) if gestures.mix > 0.01 else ""] + (" · " + passage.describe() if not mood.get("flow", false) else "")
+	return "%s · %s · %s · trusses %s" % [story.describe(), designer.describe(), mood.get("family", ""), truss_name]

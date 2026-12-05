@@ -2,7 +2,14 @@
 
 Lees dit document vóór het ontwerpen of wijzigen van patronen. Lees daarnaast `AGENTS.md`, `docs/pattern-design.md`, `docs/show-variation.md` en de actuele code. Dit document is onafhankelijk van een model of leverancier. De lokale gebruikersinstellingen en nieuwe expliciete opdrachten gaan voor op aannames in oudere documentatie.
 
-## Actueel herstelvoorstel
+## Sinds 0.62
+
+De show heeft één beslisketen: muziek → verhaal → designer → regisseur (`docs/choreografie.md`). De lagen die hieronder
+nog genoemd worden (sequencer, bliksem, depth chase, ruimtelijke composities, passages) bestaan niet meer als losse
+lagen. Een nieuw idee wordt woordenschat voor de designer (een figuur, een ritme, een beweging), geen eigen laag met
+een eigen klok. De principes hieronder blijven gelden.
+
+## Eerder herstelvoorstel
 
 Lees ook [het volledige voorgestelde herstelplan voor SV](sv-recovery-plan.md). Dit behandelt bronkeuze, regie, comfort, geometrie, roof spots, pixelbars, scherm, UI, prestaties en acceptatie. Het is een voorstel voor beoordeling, geen toestemming om alle fasen direct uit te voeren.
 

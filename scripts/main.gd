@@ -401,6 +401,7 @@ func _frame(dt: float, live: bool) -> void:
 			_film_next = _clock + float(args.get("every", "0.12"))
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%03d.png" % [args.film, _film_n])
+			print("film %03d %.1fs %s" % [_film_n, _clock, show.scene_text()])
 			_film_n += 1
 			if _film_n >= int(args.get("count", "16")): _quit()
 	if _shot_at > 0.0 and _clock >= _shot_at:

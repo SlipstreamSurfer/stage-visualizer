@@ -21,14 +21,12 @@ func observe(dt: float, light: Show, rig: Rig, camera: int) -> void:
 	var colours: Array = light.colours_in_use.map(func(c: Color): return c.to_html())
 	samples.append({"t": snappedf(clock, 0.001), "beat": light.beat, "bpm": light.bpm,
 		"section": light.section, "phrase": light.phrase, "build": light.build, "energy": light.energy, "genre": light.genre,
-		"track": light.title, "source": light.source, "scene": light.scene_text(), "scene_id": light._scene,
-		"figure": light._head_look, "stack": light.stack_name, "trusses": light.truss_name, "row": light.row_look,
-		"composition": ShowPhrasing.NAMES[light.phrasing.cue], "gesture": light.gestures.name,
-		"gesture_mix": light.gestures.mix, "gesture_elapsed": light.gestures.elapsed,
-		"gesture_scope": light.gestures.scope, "gesture_route_seed": light.gestures.route_seed,
-		"gesture_path": light.gestures.path.map(func(v: Vector3): return [v.x, v.z]) if light.gestures.mix > 0.0 else [],
-		"sequence_block": light._blk_index, "palette_index": light._palette, "motion": light._motion,
-		"gesture_variants": light.gestures.variants.duplicate(), "colours": colours,
+		"track": light.title, "source": light.source, "scene": light.scene_text(), "cue": light.designer.cue.get("n", 0),
+		"chapter": light.story.chapter, "tension": light.story.tension, "night": light.story.night,
+		"lead": light.designer.cue.get("lead", ""), "support": light.designer.cue.get("groups", {}).keys(),
+		"figure": light.head_name, "stage_figure": light.designer.cue.get("stage", ""), "route": light.designer.cue.get("route_now", ""),
+		"motion": light.designer.cue.get("motion_now", ""), "fade": light.designer.fade, "trusses": light.truss_name, "row": light.row_look,
+		"palette_index": light._palette, "colours": colours,
 		"safe": light.safe, "camera": camera, "controls": light.tune.duplicate(true),
 		"blackout": light.manual.blackout, "strobe": rig.strobe, "blinder": rig.blinder, "groups": groups})
 	while not samples.is_empty() and float(samples[0].t) < clock - HISTORY: samples.pop_front()

@@ -1,5 +1,6 @@
 extends SceneTree
-# Measure actual lit heads/battens over a controlled set, including two drops: the rig plays, the looks change.
+# A controlled set with two breaks and two drops, in seven genres: the rig plays, the cues move on, and the story
+# holds (the break steps back, the drop goes beyond the groove).
 var options := {}
 func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -25,21 +26,18 @@ func _run() -> void:
 		seed(37)
 		var show := Show.new(rig, hall, {"genre": genre, "seed": 37})
 		var total := 0.0
-		var maximum := 0.0
-		var minimum := 1.0
-		var dark := 0
 		var measured := 0
-		var looks := {}
-		var spaces := {}
-		var head_looks := {}
-		var combos := {}
-		var block_lengths := {}
+		var minimum := 1.0
+		var dark_beats := 0.0
+		var longest_rest := 0.0
+		var cues := {}
+		var leads := {}
+		var lit_by_group := {}
+		var part_sum := {"groove": 0.0, "break": 0.0, "drop": 0.0}
+		var part_n := {"groove": 0, "break": 0, "drop": 0}
 		var wash_sum := 0.0
 		var wash_n := 0
 		var most_hues := 0
-		var row_lit := {}
-		var dark_beats := 0.0
-		var longest_rest := 0.0
 		var previous := ""
 		for n in 2400:
 			var b := n * 128.0 / 600.0
@@ -59,31 +57,31 @@ func _run() -> void:
 			listen.kick = not breaking and int(floorf(b)) != int(floorf(b - 128.0 / 600.0))
 			previous = listen.section
 			show.update(0.1, listen, rb)
-			looks[show.scene_text()] = true
-			spaces[show.truss_name] = true
+			cues[show.designer.count] = true
+			leads[show.designer.cue.lead] = true
 			var count := 0
-			var rows := {}
 			var wanted: Array = show.colours_in_use.map(func(c): return ShowDirector._vivid(c))
 			var burning := {}
 			for fixture in rig.fixtures:
-				if fixture.group == "front" and fixture.level > 0.01: row_lit[fixture.idx] = true
-				if fixture.level > 0.003:
-					count += 1
-					if fixture.truss >= 0: rows[fixture.truss] = true
-				# which of the show's colours burn on a head right now (a gradient between two does not count as a third)
+				if fixture.level > 0.05: lit_by_group[fixture.group] = true
+				if fixture.level > 0.003: count += 1
+				# which of the cue's colours burn on a head right now (a gradient between two does not count as a third)
 				if fixture.level > 0.05:
 					for i in wanted.size():
 						var c: Color = wanted[i]
 						if absf(fixture.color.r - c.r) + absf(fixture.color.g - c.g) + absf(fixture.color.b - c.b) < 0.35: burning[i] = true
 			for batten in rig.battens:
 				if maxf(batten.level, batten.strobe) > 0.003: count += 1
+			var light := 0.0
+			for fixture in rig.fixtures:
+				if fixture.kind != Rig.WASH: light += fixture.level   # the beams and spots; a colour bath in a break is no step forward
 			var ratio := float(count) / (rig.fixtures.size() + rig.battens.size())
-			if show._drop_beat >= 0.0 and b - show._drop_beat < 8.0: continue
-			head_looks[show.head_name] = true
-			if not breaking:
-				block_lengths[show._blk_len] = true
-			combos[show.head_name + " | " + show.stack_name] = true
-			if listen.section in ["groove", "peak"] and b > 40.0:
+			# the story's parts: the groove before the first break, the break itself, the first phrase after a drop
+			var part := "groove" if b >= 48.0 and b < 144.0 else "break" if breaking and listen.build < 0.3 else "drop" if (b >= 176.0 and b < 200.0) or (b >= 464.0 and b < 488.0) else ""
+			if part != "":
+				part_sum[part] += light
+				part_n[part] += 1
+			if not breaking and b > 40.0:
 				for fixture in rig.fixtures:
 					if fixture.kind == Rig.WASH:
 						wash_sum += fixture.level
@@ -91,44 +89,34 @@ func _run() -> void:
 			if b > 40.0: most_hues = maxi(most_hues, burning.size())
 			total += ratio
 			minimum = minf(minimum, ratio)
-			maximum = maxf(maximum, ratio)
-			if count == 0: dark += 1
 			dark_beats = dark_beats + 128.0 / 600.0 if count == 0 and not breaking else 0.0
 			longest_rest = maxf(longest_rest, dark_beats)
 			measured += 1
-		var result := {"mean_lit": total / measured, "min_lit": minimum, "max_lit": maximum,
-			"dark_frames": dark, "frames": measured, "looks": looks.size(), "formations": spaces.size(), "longest_rest_beats": longest_rest,
-			"head_looks": head_looks.size(), "combos": combos.size(), "block_lengths": block_lengths.keys().size(), "wash_mean": wash_sum / maxf(1.0, wash_n), "most_hues": most_hues}
+		var mean := {}
+		for k in part_sum: mean[k] = part_sum[k] / maxf(1.0, part_n[k])
+		var result := {"mean_lit": total / measured, "min_lit": minimum, "cues": cues.size(), "leads": leads.size(),
+			"groups_lit": lit_by_group.keys(), "longest_rest_beats": longest_rest, "groove_light": mean.groove,
+			"break_light": mean["break"], "drop_light": mean.drop, "wash_mean": wash_sum / maxf(1.0, wash_n), "most_hues": most_hues}
 		results[genre] = result
 		print(genre, " ", JSON.stringify(result))
-		var row_count := rig.fixtures.filter(func(f): return f.group == "front").size()
-		if row_lit.size() != row_count:
-			printerr("Front row has heads that never light: ", genre, " ", row_lit.size(), "/", row_count)
-			failed = true
-		# a show, not an empty room: the rig plays while the music does, and it moves on
-		if result.mean_lit < 0.3 or result.looks < 3 or result.longest_rest_beats > 4.0:
+		# a show, not an empty room: the rig plays while the music does, and it moves on through several cues and leads
+		if result.longest_rest_beats > 4.0 or result.cues < 5 or result.leads < 3:
 			printerr("Presence/variation contract failed: ", genre)
 			failed = true
-		# Raw / Deep / Hypnotic varies by passage (16 or 32 bars): several head looks in four minutes, three or more colours at once.
-		if genre == raw_genre and (result.head_looks < 5 or result.most_hues < 3):
-			printerr("Raw / Deep / Hypnotic variation contract failed: ", JSON.stringify(result))
+		# a story: the break steps back from the groove, the drop goes beyond it
+		if not (result.break_light < result.groove_light and result.drop_light > result.groove_light * 1.15):
+			printerr("Story contract failed (break < groove < drop): ", genre)
 			failed = true
-		# ...and its looks are combined with other movements, gates, colour spreads and beams, with washes that are not a room lamp.
-		if genre == raw_genre and (result.combos < result.head_looks or result.wash_mean > 0.75 * results["techno-peak-time-driving"].wash_mean):
-			printerr("Raw / Deep / Hypnotic stack or wash contract failed: ", JSON.stringify(result))
+		# every part of the stage gets its turn
+		for g in ["hall", "back", "roof", "front"]:
+			if not g in result.groups_lit:
+				printerr("A group never lights: ", genre, " ", g)
+				failed = true
+		# Raw / Deep / Hypnotic burns three or more colours at once, with washes that are not a room lamp
+		if genre == raw_genre and (result.most_hues < 3 or result.wash_mean > 0.75 * results["techno-peak-time-driving"].wash_mean):
+			printerr("Raw / Deep / Hypnotic colour or wash contract failed: ", JSON.stringify(result))
 			failed = true
-		# ...held in sequencer blocks of several lengths.
-		if genre == raw_genre and (result.block_lengths < 2):
-			printerr("Raw / Deep / Hypnotic sequencer contract failed: ", JSON.stringify(result))
-			failed = true
-		if genre != raw_genre and (result.block_lengths > 1):
-			printerr("Another genre is sequenced: ", genre, " ", JSON.stringify(result))
-			failed = true
-		# Each genre keeps its figures and can play several spatial combinations per figure.
-		if genre != raw_genre and result.combos < result.head_looks:
-			printerr("A genre lost its head combinations: ", genre, " ", JSON.stringify(result))
-			failed = true
-		# Every other genre keeps its own way: a pair of colours at a time.
+		# every other genre plays a pair of colours at a time
 		if genre != raw_genre and result.most_hues > 2:
 			printerr("Another genre changed its colours: ", genre, " ", JSON.stringify(result))
 			failed = true

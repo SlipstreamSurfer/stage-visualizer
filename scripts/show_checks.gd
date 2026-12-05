@@ -51,8 +51,8 @@ func observe(dt: float, show: Show, rb: Rekordbox) -> void:
 		_sections.append({"section": show.section, "t": time})
 		if _sections.size() > 3: _sections.pop_front()
 		_section = show.section
-	# A look: the heads' look, the trusses' formation, the stage row and the program.
-	var signature := JSON.stringify(show.hall_look) + "|" + str(show.PROGRAMS[show._program].name)
+	# A look: the designer's cue, what leads it and the figure it plays.
+	var signature := "%s|%s|%s" % [JSON.stringify(show.hall_look), show.designer.cue.get("lead", ""), show.designer.cue.get("stage", "")]
 	if signature != _look:
 		_look = signature
 		_unique[signature] = true

@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.62.0-test1 — The show tells a story
+
+- One chain decides what the light does: the music, the story of the night, one designer, the director. The eight
+  layers that each chose on their own clock (programs, stacks, compositions, passages, gestures, the sequencer,
+  lightning, depth chases) are gone.
+- The story knows the chapter of the track, the eight-bar phrase counted from where the music really changed, how
+  much tension the music holds, and how much of the rig the night has earned. The first drop is not the biggest.
+- One cue at a time: a group leads, others support, with a figure, a rhythm on the beat and the track's colours.
+  A cue is stated, develops and varies over a few phrases, then another group takes over. Cues change only on a
+  phrase line or a new chapter.
+- Breaks step back to one soft figure in one colour; the build tightens it (narrower, higher, the pump from quarters to
+  sixteenths, whiter); the drop lands on the beat with the heads already in place.
+- A tease, the kick coming back for a bar or two in a long break, is not taken for the drop.
+- Transitions as on a lighting desk: leaving heads fade where they are, arriving heads are already in place, heads in
+  both cues travel between them, long moves happen in the dark.
+- In a rekordbox mix the washes take the next track's colour first.
+- Heads move only in steps on the beat (ambient still flows). Chases keep a base level so the figure stays readable.
+- The director costs about 4 ms a frame instead of 7.
+- Carried over from 0.61.0-test4: every head moves in steps on the beat; the main stage has its own set (LED frames
+  round the centre screen, tubes in a V, a ring grid on the back wall); beam rain is removed; Settings > Show > Place
+  switches between the hangar and a closed room round the booth with its own rig, set and cameras.
+
+## 0.61.0-test4 — Every move on the beat
+
+- Heads no longer turn, drift or circle on a clock of their own. Every head moves in steps on the beat: a step
+  lands on the kick and holds until the next one. Each passage picks a motion: scissors (odd and even cross),
+  a nod of the whole rig, a fan that opens and closes, a ladder that travels along and up, or a wave.
+- Two beats a step, every beat in the second half of a peak; in a break a step a bar, growing with the build.
+  A clap nods the rig a little. Gobos turn with the tempo.
+- A second place, Room (Settings → Show → Place): only the DJ and the booth in a closed 16 × 16 m room full of
+  light. A grid of beams in the ceiling, three rows of beams and spots on the wall behind the DJ, a row of floor
+  beams in front of the booth, beams on the wall ahead, on both side walls and in two corner towers, spots round
+  the ceiling, LED tubes floor to ceiling on every wall, rings and two LED frames round a screen on the wall
+  ahead, and LED bars along the foot of the walls. The same show plays it; cameras 3–5 stay inside the room.
+- Beam rain is removed, and so are the dot grid on the far wall and the rings under the rear truss.
+- A stage set in the main stage: two LED frames round the centre screen, six vertical LED tubes between the towers
+  in a V (tall at the outside) and a grid of LED rings on the back wall. The rings swell on the kick; per passage
+  the tubes rise, drop, pulse or alternate and the frames orbit, take turns or hit on the kick; in quiet moments
+  the tubes flash on the melody, in a break they fill with the build, and a drop lights the whole set.
+- More rhythm in the light, in every genre: besides the chases the lead can fill up beat by beat, pump with the
+  kick, sparkle on the sixteenths, bounce between the edges and the middle, or split left and right. The supporting
+  groups pump with the kick under it (not with gentle strobes).
+
 ## 0.61.0-test3 — Rings, dots and beam rain
 
 - LED rings under the rear truss and on the back towers: a full circle that swells on every kick.

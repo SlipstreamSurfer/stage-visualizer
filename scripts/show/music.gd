@@ -17,28 +17,13 @@ func update(dt: float, listen: Listen, rb: Rekordbox) -> void:
 			drop = 1.0
 			dropped = true
 			_drop_open = true
-			_drops += 1
 			_drop_beat = beat
 			note("drop")
 		else: note(section)
-		_pick(true)
 	elif _drop_open and beat - _drop_beat >= drop_open_beats():
 		_drop_open = false
-		_pick(false)   # a short opening hit, then leave room again
-	elif _look_genre != genre or _look_family != str(_g().family):
-		_pick(true)
-	elif rb.live() and phrase != "" and _phrase_turn:
-		_pick(true)
-	elif beat - _look_from >= LOOK_BEATS[section] * float(tune.look) and fposmod(beat, 16.0) < 0.5: _pick(false)   # a look stands 8 to 16 bars, and changes on a phrase
-	_swap = int(floorf((beat - _look_from) / 32.0)) % 2 == 1   # the colours trade places every eight bars
 	drop = maxf(0.0, drop - dt * bpm / 60.0 / 4.0)
 	if _drop_beat >= 0.0 and beat - _drop_beat > 32.0: _drop_beat = -100.0
-	if kick:
-		_kicks += 1
-		if _kicks % 8 == 0:
-			for f in rig.fixtures:
-				f.rp = randf()
-				f.rt = randf()
 	_light(dt)
 
 # --- reading the music ---
@@ -91,7 +76,6 @@ func _from_rekordbox(dt: float, rb: Rekordbox, l: Listen) -> void:
 		_outgoing = title
 		_new_track(t)
 		l.notify_track(t)   # the listening starts its references afresh for the new track
-		if mixed_in: _pick(true)   # the new track has the decks: a new scene on its first beat
 		if _log: print("rekordbox: %s is master%s" % [t, " (mixed in)" if mixed_in else ""])
 	_watch_mix(rb)
 	_rb_beat += dt * bpm / 60.0
@@ -127,7 +111,6 @@ func _new_track(t: String) -> void:
 	_drop_open = false
 	_drop_beat = -100.0
 	drop = 0.0
-	_weights = _budget(scene, false)
 	title = t
 	palette = _palette_for(t)   # one pair of colours for the whole track
 	incoming = ""

@@ -1,61 +1,67 @@
-# Choreografie: de regie van SV in de browser
+# Choreografie: de show vertelt een verhaal
 
-Besluit (2026-10-30): de browserversie van SV is het fundament. De sobere
-choreografie van 26 oktober (4,6% van de lampen aan bij techno) voelde als een lege zaal.
-De regie is daarom één-op-één overgezet uit de browserversie (`src/` van v0.40.1):
+Sinds 0.62 heeft de show één beslisketen. Eerder speelden acht lagen naast elkaar, elk met een eigen klok:
+programma's, stapels, composities, passages, gebaren, sequencer, bliksem en depth chase. Samen voelden die als een
+computer. Nu beslist alleen de designer, en een cue verandert alleen waar de muziek verandert.
 
-| browser | Godot |
+```
+muziek (music.gd) → verhaal (story.gd) → designer (designer.gd) → regisseur (director.gd) → rig
+```
+
+| Deel | Wat het doet |
 |---|---|
-| `director.js` (moods, programma's, scènes, kleuren, washes, bars, strobes, blinders) | `scripts/show/director.gd` |
-| `hangar-looks.js` (25 head-looks, 15 truss-formaties, 9 podiumrij-looks, stijl per genre) | `scripts/show/looks.gd` |
-| `signals.js` (kick, accent, drop, lift, hype, energie) | `ShowDirector._signals()` |
-| `rig-motion.js` (takels) | `Rig._winch()` |
+| `scripts/show/music.gd` | Leest het luisteren of rekordbox: beat, deel van de track, build, drop, decks, mixen. |
+| `scripts/show/story.gd` | Hoofdstuk (intro, groove, break, build, drop, peak, outro), frase van 8 maten, spanning, en hoeveel van de rig de avond heeft verdiend. |
+| `scripts/show/designer.gd` | Kiest één cue tegelijk: wie leidt, wie steunt, figuur, ritme, beweging, kleuren, overgang. |
+| `scripts/show/director.gd` | Speelt de cue op elke lamp, mengt twee cues bij een overgang, en doet washes, balken, set, trussen en zaal. |
+| `scripts/show/figures.gd` | Woordenschat van het podium: torenfiguren, ritmes op de tel, stappen op de tel. |
+| `scripts/show/looks.gd` | Woordenschat van de hal: posities, bewegingen, podiumrij, trussformaties, stijl per genre. |
 
-## Hoe de Godot-rig de browserrollen speelt
+## Het verhaal
 
-- **overhead** (hall-heads): de vijf hall-trussen (rij 0–4), de truss achterin (rij 5), de zijtorens (rij 6).
-- **stage**: de torens achter de DJ, de delay-torens en de spots in het podiumdak (programma-aim).
-- **row** (podiumrij): de beams langs de voorrand van het podium.
-- **wash**: alle washes. **bars**: alle battens; ze flitsen ook als strobe.
-- Trussen: elke hall-truss heeft een eigen takel (omhoog 1,1 m/s, omlaag 0,42 m/s, nooit lager dan 5,5 m).
-- Genres: de 36 Beatport-genres wijzen naar SV's moods (`MOOD_OF`). Raw/Deep/Hypnotic techno → `raw`.
+- **Frases** tellen vanaf de echte grens in de muziek. Een nieuw hoofdstuk zet het raster opnieuw op zijn maatlijn.
+  Met rekordbox is dat de frasegrens van rekordbox; met systeemaudio de maatlijn waar het deel begon.
+- **Spanning** volgt het hoofdstuk: laag in een intro en break, groeiend in een lange groove, stijgend in een build,
+  vol op de drop.
+- **De avond** begint op 35%. Een drop die vier maten blijft staan geeft 20% erbij; tussen de drops zakt het langzaam
+  terug. De eerste drop van een avond is dus niet de grootste. Strobes komen pas als de avond ze verdiend heeft.
+- **Een nep-drop** (de kick komt in een lange break even terug) telt niet. Valt de muziek binnen vier maten terug
+  naar de break, dan gaat de break verder in de cue waar hij was.
 
-## Wat bewust anders is
+## Een cue
 
-- Helderheid: de browser rendert `dim` met een eigen belichting; hier gaat het door een zachte knik
-  (`1 − e^(−3,5·I)`), zodat groove-niveaus als licht lezen en de volgorde rustig < groove < drop blijft.
-- Met alleen rekordbox zijn er geen banden: bas en kick worden gemaakt uit de beat. In een break telt
-  rekordbox geen kicks (een break heeft geen kick), zodat scènes niet halverwege een break wisselen.
-- Niet overgenomen (bestaat niet in deze zaal): LED-wand, ringen, bogen, dak-LED, lasers (staan uit), effecten.
+Een cue is een complete look: een leidende groep (hal, torens, podiumdak of podiumrij) met steun, een figuur, een
+ritme voor de leider (chase, pomp, vasthouden), een beweging in stappen op de tel, kleuren uit het palet van de track
+en een manier van binnenkomen.
+
+Een cue leeft als een passage: frase 1 stelt hem voor, frase 2 ontwikkelt hem (het ritme komt erin, de steun gaat
+omhoog), frase 3 varieert (gespiegeld, meer steun), daarna neemt een andere groep het over. Rustige genres houden een
+cue langer vast, harde korter. Hoeveel groepen meedoen, bepaalt het verhaal.
+
+| Hoofdstuk | Cue | Overgang |
+|---|---|---|
+| intro, outro | één groep, laag, één kleur | 4 of 8 tellen |
+| groove, peak | leider met steun, ontwikkelt per frase | 2 tellen (rustige genres 4) |
+| break | één zacht figuur in de andere kleur van de track | 4 tellen |
+| build | zelfde figuur, strakker: beams smaller en hoger, pomp van kwarten naar zestienden, wit erbij | geen |
+| drop | nieuwe leider, zoveel groepen als de avond verdiend heeft | op de tel |
+
+Een drop die je ziet aankomen (rekordbox: frase "Chorus" binnen 8 tellen; anders build ≥ 75%) wordt voorbereid. De
+koppen die hij nodig heeft en die nu donker zijn, gaan al naar hun plek. Op de tel staan ze klaar.
+
+## Overgangen zoals op een lichttafel
+
+- Een kop die vertrekt, dooft waar hij is. Een kop die binnenkomt, staat al op zijn plek.
+- Een kop die in beide cues speelt, reist van het oude figuur naar het nieuwe.
+- Een kop die ver moet, beweegt in het donker. Kleuren vloeien in ongeveer een halve seconde; bij een drop meteen.
+- In een mix (rekordbox) krijgen de washes al de kleur van de volgende track. De koppen volgen als die het overneemt.
 
 ## Controle
 
-- `tools/test_choreography.gd`: zeven genres, twee drops. Eis: gemiddeld ≥ 30% van de rig aan,
-  geen zwarte zaal buiten een break, minstens drie looks. Gemeten: 53–84%, 17–19 looks.
-- `--replay=… --fast --check`: droptiming, deelgeflapper, variatie, geldige waarden, en "dark":
-  vier seconden zwart in een groove of piek is een fout. Beide sessies slagen.
-
-## Lichtsequencer (alleen Techno Raw / Deep / Hypnotic)
-
-`scripts/show/sequencer.gd` is een stap-sequencer op het maatraster. Een maat heeft 4 slagen en 16 stappen.
-De show speelt in **blokken van 4, 8, 16 of 32 maten** (de lengte hangt af van het deel van het nummer; de blokken van
-een deel wisselen elkaar af). Een blok houdt één patroon per baan vast en wisselt alleen op de eigen maatlijn; het
-laatste kwart van een blok is een *fill*: hetzelfde patroon met extra hits.
-
-| Baan | Wat |
-|---|---|
-| 0 | hall-heads in het midden |
-| 1 | hall-heads aan de zijkanten |
-| 2 | stage-heads (torens, podiumrij) |
-| 3 | de balken (battens) |
-
-Een hit zet de baan even op vol licht; tussen de hits zakt ze naar 55% (diepte 45%). Met zachte strobes (`S`) zijn het
-alleen kwartnoten en is de diepte 20%. Sommige podiumblokken gebruiken achtsten of zestienden; de rustige stand blijft op kwartnoten.
-Alles volgt uit getallen (baan, blok, maat), niet uit toeval, dus een replay speelt hetzelfde. Een nieuw blok is een
-nieuwe scène; een blok van 16 of 32 maten wisselt look en stack elke 8 maten, het patroon pas aan het eind.
-Het raster is `show.beat`: exact met rekordbox, bij systeemaudio zo goed als de maatlijn (`bar_offset`, toets `T`).
-
-Daarnaast heeft dit genre: zes extra head-looks (Lanes, Horizon, Cathedral, Searchlights, Pendulum, Stairs; een 8e
-element in `HEAD_LOOKS` houdt ze buiten elke andere stijl en terugvallijst), twaalf bewegingen, twaalf gates, tien
-kleurverdelingen, zes beams en zestien paletten van drie of vier kleuren. Het mikpunt blijft binnen de hal.
-Controle: `tools/test_sequencer.gd` (patronen, looks, gates, kleuren) en `tools/test_choreography.gd`.
+- `tools/test_show_checks.gd`: het verhaal (frases vanaf de echte grens, spanning, drops verdienen meer, nep-drop) en
+  de designer (alleen wisselen op een frase of hoofdstuk, drop op de tel, steeds een andere leider, niet meer groepen
+  dan het verhaal toestaat, geen sparkle in de rustige stand).
+- `tools/test_choreography.gd`: zeven genres, twee breaks en twee drops. Eis: geen zwarte zaal, minstens vijf cues en
+  drie leiders, break < groove < drop in beamlicht, elke podiumgroep komt aan de beurt.
+- `tools/measure_show.gd -- --trace`: drukt elke cue en elk hoofdstuk af van een set van zestien minuten.
+- `--film=DIR`: drukt bij elk beeld het verhaal en de cue af.

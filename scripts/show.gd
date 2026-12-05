@@ -1,10 +1,8 @@
 class_name Show
 extends ShowDirector
-# The lighting designer. It reads the music (system audio, rekordbox, or both), knows the part of the track
-# (intro, groove, build, break, peak, outro), and plays the rig the way SV in the browser does (show/director.gd):
-# a mood per genre, a palette per track, looks held for a phrase, the drop opening the whole rig.
+# The show: the director (show/director.gd) plays the rig; here the screen on the stage and the crowd follow it.
 # With rekordbox it sees a drop coming: the build is timed to the phrase, the rig goes black on the last beat before
-# it, and the drop lands on the first beat of the Chorus.
+# it, and the drop lands on the first beat of the Chorus, with the heads already waiting where it needs them.
 var visuals := StageVisuals.new()
 
 
@@ -22,7 +20,7 @@ func _init(r: Rig, h: Hall, options: Dictionary = {}) -> void:
 func _light(dt: float) -> void:
 	_direct(dt)
 	visuals.update(dt, beat, section, energy, colours_in_use, visual_master, safe,
-		hall.stage_screen != null and hall.stage_screen.visible, "%s:%s" % [genre, title], phrasing.cue == 7)
+		hall.stage_screen != null and hall.stage_screen.visible, "%s:%s" % [genre, title], designer.cue.get("screen", false))
 	if hall.stage_screen_material: visuals.apply(hall.stage_screen_material)
 	# the crowd: hands and phones go up with the music
 	var G := _g()

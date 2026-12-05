@@ -66,19 +66,15 @@ func _initialize() -> void:
 	frame.call(40)
 	if rig.blinder > 0.05: failed.append("blinders stay on")
 	# next look: a new scene at once
-	var scene_before := show._scene
+	var cue_before := show.designer.count
 	show.manual.looks += 1
-	frame.call(1)
-	if show._scene != scene_before + 1: failed.append("next look did not start a new scene")
+	frame.call(4)
+	if show.designer.count != cue_before + 1: failed.append("next look did not start a new cue")
 	# the light desk: a group off or at a level, whatever the show plays; W takes the washes alone; all on again
 	var desk := LightDesk.new()
 	root.add_child(desk)
 	await process_frame   # the desk builds itself in _ready
 	desk.light = show
-	# Test group controls independently of a long hall-only rain cue.
-	show.gestures.name = ""
-	show.gestures.mix = 0.0
-	show.gestures.next_at = INF
 	desk.open()
 	if not desk.is_open(): failed.append("the light desk does not open")
 	var group_lit := func(group: String) -> int:
@@ -89,6 +85,7 @@ func _initialize() -> void:
 	var peak_lit := func(group: String, frames: int) -> int:   # the most heads of a group lit in any of these frames
 		var most := 0
 		for i in frames:
+			show.designer.cue.groups[group] = 1.0   # the cue plays the group, so the desk alone decides whether it lights
 			frame.call(1)
 			most = maxi(most, group_lit.call(group))
 		return most

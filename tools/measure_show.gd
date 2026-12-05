@@ -42,8 +42,8 @@ func _run() -> void:
 	var track_bars := 176.0
 	var frames := int(3.0 * track_bars * 4.0 * 60.0 / bpm / dt)
 	var previous := ""
-	var keys := {"look": "", "stack": "", "program": "", "room": ""}
-	var changes := {"look": 0, "stack": 0, "program": 0, "room": 0}
+	var keys := {"look": "", "lead": "", "route": "", "cue": ""}
+	var changes := {"look": 0, "lead": 0, "route": 0, "cue": 0}
 	var together := 0
 	var held_since := 0.0
 	var holds: Array = []
@@ -97,8 +97,11 @@ func _run() -> void:
 			parts.level[1] = 0.6 + 0.3 * exp(-fposmod(b, 1.0) * 6.0)
 			if absf(bar - 32.0) < dt * bpm / 240.0: parts.came_in[3] = true
 		show.update(dt, listen, rb)
+		if options.has("trace") and (show.designer.changed or show.story.new_chapter):
+			var lit := rig.fixtures.filter(func(f): return f.level > 0.05).size()
+			print("%6.1fs bar %5.1f  %-28s cue %-3d %s · lit %d/%d" % [t, show.beat / 4.0, show.story.describe(), show.designer.count, show.designer.describe(), lit, rig.fixtures.size()])
 		if t < 20.0: continue
-		var now := {"look": show.head_name, "stack": show.stack_name, "program": show.PROGRAMS[show._program].name, "room": str(show.phrasing.cue)}
+		var now := {"look": show.head_name, "lead": show.designer.cue.get("lead", ""), "route": show.designer.cue.get("route_now", ""), "cue": str(show.designer.cue.get("n", 0))}
 		var changed := 0
 		for k in keys:
 			if keys[k] != "" and keys[k] != now[k]:
@@ -135,8 +138,8 @@ func _run() -> void:
 	var minutes := (frames * dt - 20.0) / 60.0
 	var result := {
 		"genre": genre, "desk": options.get("desk", "low"), "minutes": snappedf(minutes, 0.1),
-		"look_changes_per_min": snappedf(changes.look / minutes, 0.01), "stack_changes_per_min": snappedf(changes.stack / minutes, 0.01),
-		"program_changes_per_min": snappedf(changes.program / minutes, 0.01), "room_changes_per_min": snappedf(changes.room / minutes, 0.01),
+		"look_changes_per_min": snappedf(changes.look / minutes, 0.01), "lead_changes_per_min": snappedf(changes.lead / minutes, 0.01),
+		"route_changes_per_min": snappedf(changes.route / minutes, 0.01), "cue_changes_per_min": snappedf(changes.cue / minutes, 0.01),
 		"three_or_more_at_once": together, "median_hold_s": snappedf(holds[holds.size() / 2] if not holds.is_empty() else 0.0, 0.1),
 		"quick_returns": returns, "distinct_looks": looks_seen.reduce(func(acc, x): return acc if x in acc else acc + [x], []).size(),
 		"light_jumps_per_min": snappedf(jumps / maxf(0.01, played / 60.0), 0.1), "stage_head_mean": snappedf(stage_sum / maxf(1.0, stage_n), 0.001),
